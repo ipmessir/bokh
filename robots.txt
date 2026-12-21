@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /bokh/admin.html
+Sitemap: https://ipmessir.github.io/bokh/sitemap.xml
