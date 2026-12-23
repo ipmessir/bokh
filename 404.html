@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- FLAT LAYOUT: all site files (html/css/js/images/icons) are in ONE folder, no sub-folders. -->
+<!-- FLAT LAYOUT: all site files (html/css/js/images/icons) live in ONE folder, no sub-folders. -->
+<script src="guard.js"></script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="color-scheme" content="light">
@@ -13,8 +14,9 @@
 <meta name="description" content="صفحه‌ی درخواستی پیدا نشد.">
 <meta name="robots" content="noindex,follow">
 <meta name="author" content="بخارچی">
-<link rel="canonical" href="https://ipmessir.github.io/bokh/404.html">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://ipmessir.github.io/bokh/404">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,8 +32,7 @@
 <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
 <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-<symbol id="i-prev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
-<symbol id="i-next" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.5 2.3C19.500 15.400 12 20 12 20Z"/></symbol>
 <symbol id="f-truck" viewBox="0 0 24 24"><path d="M2.5 6h11v10h-11zM13.5 9.5h4l3 3.5v3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/></symbol>
 <symbol id="f-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
 <symbol id="f-phone" viewBox="0 0 24 24"><path d="M5 4h4l1.5 4-2 1.3a11 11 0 0 0 5.2 5.2L15 12.5l4 1.5v4a2 2 0 0 1-2 2A13 13 0 0 1 3 6a2 2 0 0 1 2-2Z"/></symbol>
@@ -41,34 +42,37 @@
 <header class="site-header">
   <div class="wrap header-row">
     <a class="brand" href="./" aria-label="بخارچی؛ صفحه اصلی"><img src="logo.png" alt="بخارچی" width="700" height="340"></a>
-    <form class="search" role="search" action="products.html" method="get">
+    <form class="search" role="search" action="products" method="get">
       <label class="sr" for="q">جستجو در فروشگاه</label>
       <input id="q" name="q" type="search" placeholder="دنبال چه کالایی می‌گردید؟" autocomplete="off" maxlength="80">
       <button type="submit" aria-label="جستجو"><svg class="ic"><use href="#i-search"/></svg></button>
     </form>
     <div class="actions">
       <button class="icon-btn" type="button" id="notifyBtn" aria-label="فعال‌سازی اعلان‌ها"><svg class="ic"><use href="#i-bell"/></svg><span class="dot" hidden></span></button>
-      <button class="icon-btn u-btn" type="button" id="userBtn" aria-label="حساب کاربری"><svg class="ic"><use href="#i-user"/></svg></button>
-      <button class="icon-btn" type="button" id="cartBtn" aria-label="سبد خرید"><svg class="ic"><use href="#i-cart"/></svg><span class="badge" id="cartCount" hidden>۰</span></button>
+      <a class="icon-btn u-btn" href="account" id="userBtn" aria-label="حساب کاربری"><svg class="ic"><use href="#i-user"/></svg></a>
+      <a class="icon-btn" href="cart" id="cartBtn" aria-label="سبد خرید"><svg class="ic"><use href="#i-cart"/></svg><span class="badge" id="cartCount" hidden>۰</span></a>
       <button class="icon-btn menu-btn" type="button" id="menuOpen" aria-label="باز کردن منو" aria-controls="drawer" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
     </div>
   </div>
-  <nav class="nav" aria-label="دسته‌بندی‌ها"><ul class="wrap"><li><a href="products.html?category=fridge">یخچال و فریزر</a></li><li><a href="products.html?category=washer">ماشین لباسشویی</a></li><li><a href="products.html?category=split">اسپلیت و کولر</a></li><li><a href="products.html?category=tv">تلویزیون</a></li><li><a href="products.html?category=heater">بخاری و گرمایش</a></li><li><a href="products.html?category=dishwasher">ظرفشویی</a></li><li class="nav-sale"><a href="products.html?sale=1">تخفیف‌ها</a></li></ul></nav>
+  <nav class="nav" aria-label="دسته‌بندی‌ها"><ul class="wrap"><li><a href="products?c=fridge">یخچال و فریزر</a></li><li><a href="products?c=washer">ماشین لباسشویی</a></li><li><a href="products?c=split">اسپلیت و کولر</a></li><li><a href="products?c=tv">تلویزیون</a></li><li><a href="products?c=heater">بخاری و گرمایش</a></li><li><a href="products?c=dishwasher">ظرفشویی</a></li><li class="nav-sale"><a href="products?sale=1">تخفیف‌ها</a></li></ul></nav>
 </header>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" aria-label="منوی سایت" aria-hidden="true">
   <div class="drawer-head"><img src="logo.png" alt="بخارچی" width="700" height="340"><button class="icon-btn" type="button" id="menuClose" aria-label="بستن منو"><svg class="ic"><use href="#i-close"/></svg></button></div>
-  <ul><li><a href="products.html?category=fridge">یخچال و فریزر</a></li><li><a href="products.html?category=washer">ماشین لباسشویی</a></li><li><a href="products.html?category=split">اسپلیت و کولر</a></li><li><a href="products.html?category=tv">تلویزیون</a></li><li><a href="products.html?category=heater">بخاری و گرمایش</a></li><li><a href="products.html?category=dishwasher">ظرفشویی</a></li><li class="nav-sale"><a href="products.html?sale=1">تخفیف‌ها</a></li><li><a href="products.html">همه محصولات</a></li></ul>
+  <ul><li><a href="products?c=fridge">یخچال و فریزر</a></li><li><a href="products?c=washer">ماشین لباسشویی</a></li><li><a href="products?c=split">اسپلیت و کولر</a></li><li><a href="products?c=tv">تلویزیون</a></li><li><a href="products?c=heater">بخاری و گرمایش</a></li><li><a href="products?c=dishwasher">ظرفشویی</a></li><li class="nav-sale"><a href="products?sale=1">تخفیف‌ها</a></li><li><a href="products">همه محصولات</a></li><li><a href="account">حساب کاربری</a></li><li><a href="about">درباره ما</a></li><li><a href="contact">تماس با ما</a></li></ul>
 </aside>
 <div class="notif-stack" id="notifStack" aria-live="polite"></div>
-<main id="main"><div class="wrap"><div class="empty"><h1>صفحه پیدا نشد</h1><p>آدرس را اشتباه وارد کرده‌اید یا صفحه حذف شده است. <a href="./">بازگشت به صفحه اصلی</a> یا <a href="products.html">دیدن محصولات</a></p></div></div></main>
+<main id="main"><div class="wrap"><div class="empty"><h1>صفحه پیدا نشد</h1><p>آدرس را اشتباه وارد کرده‌اید یا صفحه حذف شده است. <a href="./">بازگشت به صفحه اصلی</a> یا <a href="products">دیدن محصولات</a></p></div></div></main>
 <footer class="site-footer">
-  <div class="wrap foot">
-    <a class="foot-brand" href="./" aria-label="بخارچی"><img src="logo.png" alt="بخارچی" width="700" height="340"></a>
-    <nav aria-label="پیوندهای فوتر"><a href="products.html">همه محصولات</a><a href="products.html?sale=1">تخفیف‌ها</a><a href="./#brands">برندها</a></nav>
-    <div class="foot-contact"><span data-site="phone" dir="ltr" hidden></span><span data-site="email" dir="ltr" hidden></span><span data-site="address" hidden></span></div>
-    <p class="copy">© ۱۴۰۵ بخارچی. همه حقوق محفوظ است.</p>
+  <div class="wrap fgrid">
+    <div class="fabout"><img src="logo.png" alt="بخارچی" width="700" height="340"><p>بخارچی؛ فروشگاه آنلاین لوازم خانگی. یخچال، لباسشویی، اسپلیت، تلویزیون و بخاری از برندهای معتبر، با ضمانت اصالت کالا و ارسال به سراسر کشور.</p>
+      <div class="fcontact"><span data-site="phone" dir="ltr" hidden></span><span data-site="email" dir="ltr" hidden></span><span data-site="address" hidden></span></div></div>
+    <nav aria-label="دسترسی سریع"><h3>دسترسی سریع</h3><ul><li><a href="products">همه محصولات</a></li><li><a href="products?sale=1">تخفیف‌ها</a></li><li><a href="./#brandStrip">برندها</a></li><li><a href="cart">سبد خرید</a></li></ul></nav>
+    <nav aria-label="خدمات مشتریان"><h3>خدمات مشتریان</h3><ul><li><a href="account">حساب کاربری</a></li><li><a href="account?tab=orders">پیگیری سفارش</a></li><li><a href="contact">تماس با ما</a></li></ul></nav>
+    <nav aria-label="درباره ما"><h3>درباره بخارچی</h3><ul><li><a href="about">درباره ما</a></li><li><a href="terms">قوانین و مقررات</a></li><li><a href="privacy">حریم خصوصی</a></li></ul></nav>
+    <div class="fpay"><h3>پرداخت اقساطی</h3><div class="logos"><img src="snapp-pay.webp" alt="اسنپ‌پی" width="44" height="44" loading="lazy"><img src="digi-pay.webp" alt="دیجی‌پی" width="44" height="44" loading="lazy"><img src="torob-pay.webp" alt="ترب‌پی" width="44" height="44" loading="lazy"></div><span>خرید اعتباری و اقساطی (نسخه آزمایشی)</span></div>
   </div>
+  <div class="wrap foot-bottom">© ۱۴۰۵ بخارچی. همه حقوق محفوظ است.</div>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p class="wrap">برای استفاده از فروشگاه، جاوااسکریپت مرورگر را فعال کنید.</p></noscript>

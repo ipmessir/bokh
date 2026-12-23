@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
-Disallow: /bokh/admin.html
+Disallow: /bokh/admin
+Disallow: /bokh/cart
+Disallow: /bokh/checkout
+Disallow: /bokh/pay
+Disallow: /bokh/account
 Sitemap: https://ipmessir.github.io/bokh/sitemap.xml

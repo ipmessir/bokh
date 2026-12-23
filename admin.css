@@ -68,3 +68,6 @@ pre.code{background:var(--ink);color:#e3e9fb;border-radius:10px;padding:12px;ove
 table.audit{width:100%;border-collapse:collapse;font-size:13.5px}
 table.audit th,table.audit td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
 .scroll{overflow-x:auto}
+.wide2{grid-column:1/-1}.in{width:100%}.f b{color:var(--ink);padding-block:9px}
+details.panel summary{cursor:pointer;list-style:none}
+.pre{white-space:pre-wrap}
