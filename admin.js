@@ -71,12 +71,45 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
   }
   function shell() {
     const unread = D.messages.filter(m => !m.read).length, pend = D.orders.filter(o => o.status === 'pending' && o.pay_status === 'paid').length;
-    app.innerHTML = `<div class="shell"><header class="top"><img src="logo.png" alt="بخارچی" width="700" height="340"><span class="sp"></span>
-<label class="chk"><input type="checkbox" id="an" ${autoNotify ? 'checked' : ''}> اعلان خودکار تغییرات (${fa(C.NOTIFY_DELAY_SECONDS || 15)} ثانیه پس از ذخیره)</label>
-<span class="who" dir="ltr">${esc((auth.get() || {}).email || '')}</span><a class="btn ghost sm" href="./" target="_blank" rel="noopener">مشاهده سایت</a><button class="btn danger sm" id="lo">خروج</button></header>
-<nav class="tabs" role="tablist">${TABS.map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}">${n}${k === 'msgs' && unread ? ` (${fa(unread)})` : ''}${k === 'orders' && pend ? ` (${fa(pend)})` : ''}</button>`).join('')}</nav><main id="main"></main></div>`;
-    $('#lo').onclick = () => logout(); $('#an').onchange = e => autoNotify = e.target.checked;
-    $('.tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; $$('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === b))); view(); } };
+    const icons = {dash:'📊',orders:'📦',products:'🛒',disc:'🏷',brands:'🏷',cats:'📂',msgs:'💬',notif:'🔔',seo:'🔍',settings:'⚙️'};
+    app.innerHTML = `<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="logo-wrap"><img src="logo.png" alt=""><span>پنل مدیریت</span></div>
+  <nav class="side-nav" role="tablist">${TABS.map(([k, n]) => {
+    let badge = '';
+    if (k === 'msgs' && unread) badge = `<span class="badge">${fa(unread)}</span>`;
+    if (k === 'orders' && pend) badge = `<span class="badge">${fa(pend)}</span>`;
+    return `<button role="tab" data-t="${k}" aria-selected="${k === tab}"><span>${icons[k]||''}</span> ${n}${badge}</button>`;
+  }).join('')}</nav>
+  <div class="side-footer">بخارچی · مدیریت فروشگاه</div>
+</aside>
+<div class="sidebar-overlay" id="overlay"></div>
+<div class="main-area">
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="منو">☰</button>
+    <span class="sp"></span>
+    <label class="chk"><input type="checkbox" id="an" ${autoNotify ? 'checked' : ''}> اعلان خودکار</label>
+    <span class="who" dir="ltr">${esc((auth.get() || {}).email || '')}</span>
+    <a class="btn ghost sm" href="./" target="_blank" rel="noopener">مشاهده سایت</a>
+    <button class="btn danger sm" id="lo">خروج</button>
+  </header>
+  <main id="main"></main>
+</div>
+</div>`;
+    $('#lo').onclick = () => logout();
+    $('#an').onchange = e => autoNotify = e.target.checked;
+    const side = $('#sidebar'), overlay = $('#overlay');
+    $('#menuBtn').onclick = () => { side.classList.toggle('open'); overlay.classList.toggle('show'); };
+    overlay.onclick = () => { side.classList.remove('open'); overlay.classList.remove('show'); };
+    $('.side-nav').onclick = e => {
+      const b = e.target.closest('[data-t]');
+      if (b) {
+        tab = b.dataset.t;
+        $$('.side-nav button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+        side.classList.remove('open'); overlay.classList.remove('show');
+        view();
+      }
+    };
     view();
   }
   const view = () => ({ dash, orders: ordersView, products: productsView, disc: discView, brands: () => simpleCrud('brands'), cats: () => simpleCrud('categories'), msgs: msgsView, notif: notifView, seo: seoView, settings: settingsView }[tab])();

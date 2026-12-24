@@ -1,6 +1,6 @@
 /* style.css — public site styles. FLAT LAYOUT: every file lives next to index.html (no folders). */
 :root{
-  --blue:#173ea2;--blue-deep:#0f2c78;--ink:#0e1a36;--muted:#5b6785;--line:#e2e7f1;--bg:#f4f6fb;--white:#fff;--red:#c5203f;--green:#12805c;
+  --blue:#1a3a8f;--blue-deep:#0d2766;--ink:#0e1a36;--muted:#5b6785;--line:#e2e7f1;--bg:#f1f5f9;--white:#fff;--red:#c5203f;--green:#12805c;
   --wrap:1240px;--pad:16px;
   /* Vazirmatn از Google Fonts (ایران‌یکان در Google Fonts وجود ندارد) */
   --font:"Vazirmatn","Vazir",Tahoma,"Segoe UI",system-ui,sans-serif;
