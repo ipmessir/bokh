@@ -129,35 +129,116 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
   const safe = async (fn, okMsg) => { try { await fn(); if (okMsg) toast(okMsg); } catch (e) { toast(e.status === 403 || e.status === 401 ? 'اجازه انجام این کار را ندارید' : e.detail && e.detail.code === '23505' ? 'مقدار تکراری است (slug باید یکتا باشد)' : 'خطا؛ دوباره تلاش کنید'); } };
   const refresh = async () => { await loadAll(); shell(); };
 
+  const OS = { pending: 'در انتظار', processing: 'در حال پردازش', shipped: 'ارسال شد', delivered: 'تحویل شد', cancelled: 'لغو شده' }, PS = { unpaid: 'پرداخت نشده', paid: 'پرداخت شده', failed: 'ناموفق', refunded: 'بازگشت وجه' };
   function dash() {
-    const noImg = D.products.filter(p => !p.image).length, draft = D.products.filter(p => !p.published).length, out = D.products.filter(p => p.stock === 'out').length, paid = D.orders.filter(o => o.pay_status === 'paid').reduce((a, o) => a + Number(o.total), 0);
-    main().innerHTML = `<h2>داشبورد</h2><div class="stats"><div class="stat"><b>${fa(D.products.length)}</b><span>محصول</span></div><div class="stat"><b>${fa(D.orders.length)}</b><span>سفارش</span></div><div class="stat"><b>${fa(paid)}</b><span>فروش پرداخت‌شده (تومان)</span></div><div class="stat"><b>${fa(D.messages.filter(m => !m.read).length)}</b><span>پیام خوانده‌نشده</span></div>
-<div class="stat"><b>${fa(draft)}</b><span>پیش‌نویس</span></div><div class="stat"><b>${fa(out)}</b><span>ناموجود</span></div><div class="stat"><b>${fa(noImg)}</b><span>بدون تصویر</span></div><div class="stat"><b>${D.settings.shop.sandbox ? 'آزمایشی' : 'واقعی'}</b><span>حالت درگاه پرداخت</span></div></div>
-<div class="panel"><h3>یادآوری‌ها</h3><ul><li>بعد از تغییر محصولات، در تب «سئو» فایل sitemap.xml را بسازید و جایگزین کنید.</li>${D.settings.shop.sandbox ? '<li><b>درگاه‌های پرداخت در حالت آزمایشی‌اند؛ قبل از فروش واقعی به درگاه واقعی وصل و حالت آزمایشی را خاموش کنید.</b></li>' : ''}</ul></div>`;
+    const noImg = D.products.filter(p => !p.image).length, draft = D.products.filter(p => !p.published).length, out = D.products.filter(p => p.stock === 'out').length;
+    const paidOrders = D.orders.filter(o => o.pay_status === 'paid');
+    const paid = paidOrders.reduce((a, o) => a + Number(o.total), 0);
+    const pendingPay = D.orders.filter(o => o.pay_status === 'unpaid' || o.pay_status === 'pending').length;
+    const recent = [...D.orders].sort((a, b) => new Date(b.created_at) - new Date(a.created_at)).slice(0, 6);
+    const topCats = {};
+    D.products.forEach(p => { topCats[p.category] = (topCats[p.category] || 0) + 1; });
+    const catStats = Object.entries(topCats).map(([s, n]) => ({ name: catName(s) || s, n })).sort((a, b) => b.n - a.n).slice(0, 5);
+    main().innerHTML = `<h2>داشبورد</h2>
+<div class="stats">
+  <div class="stat"><b>${fa(D.products.length)}</b><span>محصول</span></div>
+  <div class="stat"><b>${fa(D.orders.length)}</b><span>کل سفارش‌ها</span></div>
+  <div class="stat"><b>${fa(paid)}</b><span>فروش پرداخت‌شده (تومان)</span></div>
+  <div class="stat"><b>${fa(D.messages.filter(m => !m.read).length)}</b><span>پیام خوانده‌نشده</span></div>
+  <div class="stat"><b>${fa(draft)}</b><span>پیش‌نویس</span></div>
+  <div class="stat"><b>${fa(out)}</b><span>ناموجود</span></div>
+  <div class="stat"><b>${fa(noImg)}</b><span>بدون تصویر</span></div>
+  <div class="stat"><b>${D.settings.shop.sandbox ? 'آزمایشی' : 'واقعی'}</b><span>حالت درگاه</span></div>
+</div>
+<div class="grid g2">
+  <div class="panel"><h3>آخرین سفارش‌ها</h3>
+    ${recent.length ? `<div class="tbl">${recent.map(o => `<div class="item noimg"><div><b>#${esc(String(o.number || o.id).slice(0, 10))}</b><small>${dt(o.created_at)} • ${fa(o.total)} تومان</small><br>
+    <span class="pill ${esc(o.status)}">${esc(OS[o.status] || o.status)}</span>
+    <span class="pill ${esc(o.pay_status)}">${esc(PS[o.pay_status] || o.pay_status)}</span></div></div>`).join('')}</div>` : '<p class="hint">هنوز سفارشی ثبت نشده.</p>'}
+    <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-go="orders">همه سفارش‌ها</button></div>
+  </div>
+  <div class="panel"><h3>وضعیت فروشگاه</h3>
+    <ul style="margin:0;padding:0 18px;line-height:2">
+      <li>سفارش در انتظار پرداخت: <b>${fa(pendingPay)}</b></li>
+      <li>برندها: <b>${fa(D.brands.length)}</b> · دسته‌ها: <b>${fa(D.categories.length)}</b></li>
+      ${catStats.length ? '<li>بیشترین محصول در: ' + catStats.map(c => esc(c.name) + ' (' + fa(c.n) + ')').join('، ') + '</li>' : ''}
+    </ul>
+    <div class="panel" style="margin:14px 0 0;padding:12px;background:var(--bg);box-shadow:none">
+      <h3 style="margin:0 0 8px">یادآوری</h3>
+      <ul style="margin:0;padding:0 16px;font-size:13px;color:var(--muted)">
+        <li>بعد از تغییر محصولات، از تب «سئو» فایل sitemap.xml را بسازید.</li>
+        ${D.settings.shop.sandbox ? '<li style="color:var(--red)"><b>درگاه در حالت آزمایشی است؛ قبل از فروش واقعی خاموش کنید.</b></li>' : ''}
+      </ul>
+    </div>
+  </div>
+</div>`;
+    main().onclick = e => { const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; $$('.side-nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.t === tab))); view(); } };
   }
 
   /* ---------- orders ---------- */
-  const OS = { pending: 'در انتظار', processing: 'در حال پردازش', shipped: 'ارسال شد', delivered: 'تحویل شد', cancelled: 'لغو شده' }, PS = { unpaid: 'پرداخت نشده', paid: 'پرداخت شده', failed: 'ناموفق', refunded: 'بازگشت وجه' };
+  let oq = '', oStatus = '', oPay = '';
   function ordersView() {
-    main().innerHTML = `<h2>سفارش‌ها (${fa(D.orders.length)})</h2>${D.orders.map(o => `<details class="panel"><summary class="row sp"><span><b>#${fa(o.number)}</b> <span dir="ltr">${esc(o.user_email)}</span> <small>${dt(o.created_at)}</small></span><span><span class="tag">${OS[o.status]}</span><span class="tag ${o.pay_status === 'paid' ? 'ok' : 'warn'}">${PS[o.pay_status]}</span> <b>${fa(o.total)} تومان</b></span></summary>
+    let list = D.orders.slice().sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    if (oq) {
+      const q = oq.toLowerCase();
+      list = list.filter(o => String(o.number).includes(q) || (o.user_email || '').toLowerCase().includes(q) || (o.address && (o.address.receiver || '').includes(oq)) || (o.address && (o.address.phone || '').includes(oq)));
+    }
+    if (oStatus) list = list.filter(o => o.status === oStatus);
+    if (oPay) list = list.filter(o => o.pay_status === oPay);
+    main().innerHTML = `<div class="row sp"><h2>سفارش‌ها (${fa(list.length)} / ${fa(D.orders.length)})</h2>
+<button class="btn ghost sm" id="expCsv">خروجی CSV</button></div>
+<div class="panel"><div class="grid g3">
+  <label class="f">جستجو<input class="in" id="oq" type="search" placeholder="شماره، ایمیل، نام، موبایل…" value="${esc(oq)}"></label>
+  <label class="f">وضعیت سفارش<select id="oStatus"><option value="">همه</option>${Object.entries(OS).map(([k,v]) => `<option value="${k}" ${oStatus===k?'selected':''}>${v}</option>`).join('')}</select></label>
+  <label class="f">وضعیت پرداخت<select id="oPay"><option value="">همه</option>${Object.entries(PS).map(([k,v]) => `<option value="${k}" ${oPay===k?'selected':''}>${v}</option>`).join('')}</select></label>
+</div></div>
+${list.map(o => `<details class="panel"><summary class="row sp"><span><b>#${fa(o.number)}</b> <span dir="ltr">${esc(o.user_email || '')}</span> <small>${dt(o.created_at)}</small></span><span><span class="pill ${esc(o.status)}">${esc(OS[o.status] || o.status)}</span><span class="pill ${esc(o.pay_status)}">${esc(PS[o.pay_status] || o.pay_status)}</span> <b>${fa(o.total)} تومان</b></span></summary>
 ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.qty)}</span><b>${fa(i.unit * i.qty)}</b></div>`).join('')}
-<p>تخفیف: ${fa(o.discount)} • ارسال: ${fa(o.shipping)} • روش: ${esc(o.method)}${o.promo_code ? ' • کد: ' + esc(o.promo_code) : ''}</p><p>گیرنده: ${esc(o.address.receiver)} — <bdi dir="ltr">${esc(o.address.phone)}</bdi><br>${esc(o.address.province)}، ${esc(o.address.city)}، ${esc(o.address.address)} ${o.address.postal ? '— کدپستی ' + esc(o.address.postal) : ''}</p>
+<p>تخفیف: ${fa(o.discount)} • ارسال: ${fa(o.shipping)} • روش: ${esc(o.method)}${o.promo_code ? ' • کد: ' + esc(o.promo_code) : ''}</p><p>گیرنده: ${esc((o.address || {}).receiver || '')} — <bdi dir="ltr">${esc((o.address || {}).phone || '')}</bdi><br>${esc((o.address || {}).province || '')}، ${esc((o.address || {}).city || '')}، ${esc((o.address || {}).address || '')} ${(o.address || {}).postal ? '— کدپستی ' + esc(o.address.postal) : ''}</p>
 <div class="grid g3"><label class="f">وضعیت سفارش<select data-f="status">${Object.entries(OS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
 <label class="f">وضعیت پرداخت<select data-f="pay_status">${Object.entries(PS).map(([k, v]) => `<option value="${k}" ${o.pay_status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-<label class="f">یادداشت مدیر<input data-f="admin_note" maxlength="300" value="${esc(o.admin_note || '')}"></label></div><button class="btn sm" data-save="${esc(o.id)}">ذخیره</button></details>`).join('') || '<div class="msg">سفارشی ثبت نشده است.</div>'}`;
+<label class="f">یادداشت مدیر<input data-f="admin_note" maxlength="300" value="${esc(o.admin_note || '')}"></label></div><button class="btn sm" data-save="${esc(o.id)}">ذخیره</button></details>`).join('') || '<div class="msg">سفارشی پیدا نشد.</div>'}`;
+    const apply = () => { oq = $('#oq').value; oStatus = $('#oStatus').value; oPay = $('#oPay').value; ordersView(); };
+    $('#oq').oninput = B.debounce(apply, 280);
+    $('#oStatus').onchange = apply; $('#oPay').onchange = apply;
+    $('#expCsv').onclick = () => {
+      const rows = [['شماره','ایمیل','تاریخ','وضعیت','پرداخت','جمع','گیرنده','موبایل','استان','شهر','آدرس']];
+      list.forEach(o => {
+        const a = o.address || {};
+        rows.push([o.number, o.user_email || '', o.created_at || '', OS[o.status] || o.status, PS[o.pay_status] || o.pay_status, o.total, a.receiver || '', a.phone || '', a.province || '', a.city || '', a.address || '']);
+      });
+      const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'orders-bokh.csv'; a.click();
+      toast('فایل CSV دانلود شد');
+    };
     main().onclick = e => { const b = e.target.closest('[data-save]'); if (!b) return; const box = b.closest('details'); safe(async () => { await api('orders?id=eq.' + encodeURIComponent(b.dataset.save), { method: 'PATCH', body: { status: $('[data-f=status]', box).value, pay_status: $('[data-f=pay_status]', box).value, admin_note: $('[data-f=admin_note]', box).value.trim().slice(0, 300), updated_at: new Date().toISOString() }, headers: PREF }); await refresh(); }, 'ذخیره شد'); };
   }
 
+
   /* ---------- products ---------- */
-  let pq = '';
+  let pq = '', pStock = '', pCat = '', pPub = '';
   function productsView() {
-    const L = D.products.filter(p => !pq || (p.name + ' ' + p.model + ' ' + p.sku).toLowerCase().includes(pq.toLowerCase()));
-    main().innerHTML = `<div class="row sp"><h2>محصولات (${fa(D.products.length)})</h2><button class="btn" id="add">+ محصول جدید</button></div><div class="panel"><input class="in" id="pq" type="search" placeholder="جستجو در محصولات…" value="${esc(pq)}"></div>
+    let L = D.products.slice();
+    if (pq) { const q = pq.toLowerCase(); L = L.filter(p => (p.name + ' ' + (p.model||'') + ' ' + (p.sku||'') + ' ' + brandName(p.brand)).toLowerCase().includes(q)); }
+    if (pStock) L = L.filter(p => p.stock === pStock);
+    if (pCat) L = L.filter(p => p.category === pCat);
+    if (pPub === '1') L = L.filter(p => p.published); if (pPub === '0') L = L.filter(p => !p.published);
+    main().innerHTML = `<div class="row sp"><h2>محصولات (${fa(L.length)} / ${fa(D.products.length)})</h2><button class="btn" id="add">+ محصول جدید</button></div>
+<div class="panel"><div class="grid g3">
+  <label class="f">جستجو<input class="in" id="pq" type="search" placeholder="نام، مدل، SKU، برند…" value="${esc(pq)}"></label>
+  <label class="f">موجودی<select id="pStock"><option value="">همه</option><option value="in" ${pStock==='in'?'selected':''}>موجود</option><option value="out" ${pStock==='out'?'selected':''}>ناموجود</option><option value="soon" ${pStock==='soon'?'selected':''}>به‌زودی</option></select></label>
+  <label class="f">دسته<select id="pCat"><option value="">همه</option>${D.categories.map(c => `<option value="${esc(c.slug)}" ${pCat===c.slug?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+</div>
+<label class="f" style="margin-top:10px">انتشار<select id="pPub"><option value="">همه</option><option value="1" ${pPub==='1'?'selected':''}>منتشر شده</option><option value="0" ${pPub==='0'?'selected':''}>پیش‌نویس</option></select></label>
+</div>
 <div class="tbl">${L.map(p => `<div class="item"><img class="thumb" src="${esc(safeUrl(p.image, 'icon-192.png'))}" alt="" loading="lazy"><div><b>${esc(p.name)}</b><small>${esc(brandName(p.brand))} • ${esc(catName(p.category))} • ${fa(p.price)} تومان</small><br>
-<span class="tag ${p.published ? 'ok' : 'warn'}">${p.published ? 'منتشر شده' : 'پیش‌نویس'}</span><span class="tag">${{ in: 'موجود', out: 'ناموجود', soon: 'به‌زودی' }[p.stock]}</span>${p.discount_percent ? `<span class="tag warn">٪${fa(p.discount_percent)} تخفیف</span>` : ''}${p.featured ? '<span class="tag">ویژه</span>' : ''}</div>
+<span class="tag ${p.published ? 'ok' : 'warn'}">${p.published ? 'منتشر شده' : 'پیش‌نویس'}</span><span class="tag">${{ in: 'موجود', out: 'ناموجود', soon: 'به‌زودی' }[p.stock]}</span>${p.discount_percent ? `<span class="tag warn">٪${fa(p.discount_percent)} تخفیف</span>` : ''}${p.featured ? '<span class="tag">ویژه</span>' : ''}${(p.images && p.images.length > 1) ? `<span class="tag">${fa(p.images.length)} تصویر</span>` : ''}</div>
 <div class="row"><button class="btn ghost sm" data-e="${esc(p.id)}">ویرایش</button><button class="btn danger sm" data-d="${esc(p.id)}">حذف</button></div></div>`).join('') || '<div class="msg">محصولی پیدا نشد.</div>'}</div>`;
     $('#add').onclick = () => productForm(null);
-    $('#pq').oninput = B.debounce(e => { pq = e.target.value; productsView(); const i = $('#pq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+    const apply = () => { pq = $('#pq').value; pStock = $('#pStock').value; pCat = $('#pCat').value; pPub = $('#pPub').value; productsView(); };
+    $('#pq').oninput = B.debounce(() => { apply(); const i = $('#pq'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }, 250);
+    $('#pStock').onchange = apply; $('#pCat').onchange = apply; $('#pPub').onchange = apply;
     main().onclick = e => {
       const ed = e.target.closest('[data-e]'), de = e.target.closest('[data-d]');
       if (ed) productForm(D.products.find(p => p.id === ed.dataset.e));
