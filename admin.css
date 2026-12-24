@@ -556,3 +556,15 @@ details.panel summary::-webkit-details-marker { display: none; }
 .pill.unpaid { background: var(--amber-soft); color: var(--amber); }
 .pill.failed { background: var(--red-soft); color: var(--red); }
 .pill.refunded { background: var(--bg); color: var(--muted); }
+
+/* Nav icons */
+.side-nav button .nav-ic {
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.side-nav button[aria-selected="true"] .nav-ic {
+  opacity: 1;
+}
+.side-nav button {
+  gap: 12px;
+}

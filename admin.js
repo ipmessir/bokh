@@ -71,7 +71,19 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
   }
   function shell() {
     const unread = D.messages.filter(m => !m.read).length, pend = D.orders.filter(o => o.status === 'pending' && o.pay_status === 'paid').length;
-    const icons = {dash:'📊',orders:'📦',products:'🛒',disc:'🏷',brands:'🏷',cats:'📂',msgs:'💬',notif:'🔔',seo:'🔍',settings:'⚙️'};
+    const iconSvg = (d) => `<svg class="nav-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const icons = {
+      dash: iconSvg('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>'),
+      orders: iconSvg('<path d="M6 2h12l2 7H4L6 2z"/><path d="M4 9v11a1 1 0 001 1h14a1 1 0 001-1V9"/><path d="M9 13h6"/>'),
+      products: iconSvg('<path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05"/><path d="M12 22.08V12"/>'),
+      disc: iconSvg('<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="4"/>'),
+      brands: iconSvg('<path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>'),
+      cats: iconSvg('<path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/>'),
+      msgs: iconSvg('<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>'),
+      notif: iconSvg('<path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/>'),
+      seo: iconSvg('<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>'),
+      settings: iconSvg('<circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>')
+    };
     app.innerHTML = `<div class="shell">
 <aside class="sidebar" id="sidebar">
   <div class="logo-wrap"><img src="logo.png" alt=""><span>پنل مدیریت</span></div>
@@ -154,7 +166,7 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
   }
   const opts = (arr, val) => arr.map(x => `<option value="${esc(x.slug)}" ${x.slug === val ? 'selected' : ''}>${esc(x.name)}</option>`).join('');
   function productForm(p) {
-    const n = !p; p = p || { name: '', slug: '', brand: D.brands[0] && D.brands[0].slug, category: D.categories[0] && D.categories[0].slug, model: '', sku: '', base_price: '', discount_percent: 0, stock: 'in', image: '', description: '', specs: [], seo_title: '', seo_description: '', featured: false, published: true };
+    const n = !p; p = p || { name: '', slug: '', brand: D.brands[0] && D.brands[0].slug, category: D.categories[0] && D.categories[0].slug, model: '', sku: '', base_price: '', discount_percent: 0, stock: 'in', image: '', images: [], description: '', specs: [], seo_title: '', seo_description: '', featured: false, published: true }; if (!Array.isArray(p.images)) p.images = p.image ? [p.image] : [];
     main().onclick = null;
     main().innerHTML = `<div class="row sp"><h2>${n ? 'محصول جدید' : 'ویرایش محصول'}</h2><button class="btn ghost" id="back">بازگشت</button></div>
 <form id="pf" class="panel grid" novalidate>
@@ -165,7 +177,13 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
 <div class="grid g3"><label class="f">قیمت اصلی (تومان) *<input name="price" type="number" min="0" step="1000" required value="${esc(p.base_price)}"></label>
 <label class="f">درصد تخفیف (۰ تا ۹۰)<input name="discount_percent" type="number" min="0" max="90" step="1" value="${esc(p.discount_percent || 0)}"></label><div class="f">قیمت نهایی<b id="final">—</b></div></div>
 <div class="grid g2"><label class="f">مدل<input name="model" maxlength="80" value="${esc(p.model)}"></label><label class="f">کد کالا (SKU)<input name="sku" dir="ltr" maxlength="60" value="${esc(p.sku)}"></label></div>
-<div class="grid g2"><div class="grid"><label class="f">تصویر (آدرس https یا آپلود)<input name="image" dir="ltr" maxlength="500" value="${esc(p.image)}"></label><div class="row"><input type="file" id="file" accept="image/png,image/jpeg,image/webp"><span class="hint" id="up"></span></div></div><div><img class="prev" id="prev" alt="پیش‌نمایش تصویر" src="${esc(safeUrl(p.image, 'icon-192.png'))}"></div></div>
+<div class="wide2"><h3>تصاویر محصول</h3>
+<p class="hint">اولین تصویر به عنوان تصویر اصلی (کاور) استفاده می‌شود. می‌توانید چند تصویر اضافه کنید.</p>
+<div id="imgList" class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+<div class="row"><input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple><span class="hint" id="up"></span></div>
+<label class="f">یا آدرس تصویر اضافه کنید<input id="imgUrl" dir="ltr" maxlength="500" placeholder="https://..."><button type="button" class="btn ghost sm" id="addUrl" style="margin-top:6px">افزودن آدرس</button></label>
+<input type="hidden" name="image" value="${esc(p.image)}">
+</div>
 <label class="f">توضیحات<textarea name="description" maxlength="5000">${esc(p.description)}</textarea></label>
 <label class="f">مشخصات (هر خط: عنوان: مقدار)<textarea name="specs" maxlength="3000">${esc((p.specs || []).map(s => s.k + ': ' + s.v).join('\n'))}</textarea></label>
 <div class="panel"><div class="row sp"><h3>سئو</h3><button class="btn ghost sm" type="button" id="auto">پیشنهاد هوشمند</button></div>
@@ -185,30 +203,58 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
     f.addEventListener('input', serp); serp();
     f.name.addEventListener('blur', () => { if (n && !f.slug.value) f.slug.value = (slugify(f.model.value) || slugify(f.brand.value) || 'p') + '-' + shortId(); });
     $('#auto').onclick = () => { const d = draft(); f.seo_title.value = B.seo.autoTitle(d, D.settings); f.seo_description.value = B.seo.autoDesc(d, D.settings, brandName(d.brand)); serp(); };
-    f.image.addEventListener('input', () => { $('#prev').src = safeUrl(f.image.value, 'icon-192.png'); });
+    // multi-image gallery
+    let imgs = Array.isArray(p.images) ? p.images.slice() : (p.image ? [p.image] : []);
+    const renderImgs = () => {
+      const box = $('#imgList');
+      box.innerHTML = imgs.map((url, i) => `<div style="position:relative;width:90px;height:90px">
+        <img src="${esc(safeUrl(url, 'icon-192.png'))}" style="width:90px;height:90px;object-fit:cover;border-radius:10px;border:1px solid var(--line)">
+        <button type="button" data-rm="${i}" style="position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:12px;cursor:pointer;line-height:22px">×</button>
+        ${i===0?'<span style="position:absolute;bottom:2px;right:2px;background:var(--blue);color:#fff;font-size:10px;padding:1px 5px;border-radius:4px">اصلی</span>':''}
+      </div>`).join('') || '<span class="hint">هنوز تصویری اضافه نشده</span>';
+      f.image.value = imgs[0] || '';
+      box.onclick = e => {
+        const rm = e.target.closest('[data-rm]');
+        if (rm) { imgs.splice(+rm.dataset.rm, 1); renderImgs(); }
+      };
+    };
+    renderImgs();
+    $('#addUrl').onclick = () => {
+      const u = ($('#imgUrl').value || '').trim();
+      if (!u || !safeUrl(u)) return toast('آدرس معتبر https وارد کنید');
+      imgs.push(u); $('#imgUrl').value = ''; renderImgs();
+    };
+    const uploadOne = async (file) => {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) { toast('فقط PNG/JPG/WebP تا ۲۵ مگابایت'); return null; }
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      let dim = 1000, blob = null;
+      for (let round = 0; round < 3; round++) {
+        const k = Math.min(1, dim / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+        const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+        for (const q of [.86, .8, .74, .68, .62, .56, .5]) { blob = await new Promise(r => cv.toBlob(r, 'image/webp', q)); if (blob && blob.size <= 150 * 1024) break; }
+        if (blob && blob.size <= 150 * 1024) break; dim = Math.round(dim * .8);
+      }
+      if (!blob) throw new Error('encode');
+      const path = `products/${Date.now()}-${shortId()}.webp`;
+      const res = await fetch(`${B.SB}/storage/v1/object/${C.STORAGE_BUCKET || 'product-images'}/${path}`, { method: 'POST', headers: { apikey: B.KEY, Authorization: 'Bearer ' + await auth.token(), 'Content-Type': 'image/webp', 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: blob });
+      if (!res.ok) throw new Error('upload');
+      return `${B.SB}/storage/v1/object/public/${C.STORAGE_BUCKET || 'product-images'}/${path}`;
+    };
     $('#file').onchange = async e => {
-      const file = e.target.files[0]; if (!file) return;
-      if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) { toast('فقط PNG/JPG/WebP تا ۲۵ مگابایت'); return; }
+      const files = [...(e.target.files || [])]; if (!files.length) return;
       $('#up').textContent = 'در حال آپلود…';
       try {
-        // compress in the browser: max 1000px, WebP, quality lowered step by step until the file is <= 150 KB
-        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-        let dim = 1000, blob = null;
-        for (let round = 0; round < 3; round++) {
-          const k = Math.min(1, dim / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
-          cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
-          const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(bmp, 0, 0, cv.width, cv.height);
-          for (const q of [.86, .8, .74, .68, .62, .56, .5]) { blob = await new Promise(r => cv.toBlob(r, 'image/webp', q)); if (blob && blob.size <= 150 * 1024) break; }
-          if (blob && blob.size <= 150 * 1024) break; dim = Math.round(dim * .8);
+        for (const file of files) {
+          const url = await uploadOne(file);
+          if (url) imgs.push(url);
         }
-        if (!blob) throw new Error('encode');
-        const path = `products/${Date.now()}-${shortId()}.webp`;
-        const res = await fetch(`${B.SB}/storage/v1/object/${C.STORAGE_BUCKET || 'product-images'}/${path}`, { method: 'POST', headers: { apikey: B.KEY, Authorization: 'Bearer ' + await auth.token(), 'Content-Type': 'image/webp', 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: blob });
-        if (!res.ok) throw new Error('upload');
-        f.image.value = `${B.SB}/storage/v1/object/public/${C.STORAGE_BUCKET || 'product-images'}/${path}`; $('#prev').src = f.image.value;
-        $('#up').textContent = `آپلود شد ✓ (${fa(Math.round(file.size / 1024))} کیلوبایت ← ${fa(Math.round(blob.size / 1024))} کیلوبایت)`;
+        renderImgs();
+        $('#up').textContent = `آپلود شد ✓ (${fa(files.length)} تصویر)`;
       } catch { $('#up').textContent = 'آپلود ناموفق بود'; }
+      e.target.value = '';
     };
+
     f.addEventListener('submit', e => {
       e.preventDefault();
       const name = f.name.value.trim(), slug = f.slug.value.trim(), price = Math.round(Number(f.price.value)), dp = Math.round(Number(f.discount_percent.value) || 0), img = f.image.value.trim();
@@ -217,7 +263,7 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
       if (!(price >= 0)) return toast('قیمت معتبر نیست'); if (!(dp >= 0 && dp <= 90)) return toast('درصد تخفیف باید بین ۰ تا ۹۰ باشد');
       if (img && !safeUrl(img)) return toast('آدرس تصویر باید https باشد');
       const specs = f.specs.value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 30).map(l => { const i = l.indexOf(':'); return i > 0 ? { k: l.slice(0, i).trim().slice(0, 60), v: l.slice(i + 1).trim().slice(0, 200) } : null; }).filter(Boolean);
-      const row = { name, slug, brand: f.brand.value, category: f.category.value, model: f.model.value.trim(), sku: f.sku.value.trim(), price, old_price: null, discount_percent: dp, stock: f.stock.value, image: img, description: f.description.value.trim(), specs, seo_title: f.seo_title.value.trim(), seo_description: f.seo_description.value.trim(), featured: f.featured.checked, published: f.published.checked, updated_at: new Date().toISOString() };
+      const row = { name, slug, brand: f.brand.value, category: f.category.value, model: f.model.value.trim(), sku: f.sku.value.trim(), price, old_price: null, discount_percent: dp, stock: f.stock.value, image: img || (imgs[0] || ''), images: imgs, description: f.description.value.trim(), specs, seo_title: f.seo_title.value.trim(), seo_description: f.seo_description.value.trim(), featured: f.featured.checked, published: f.published.checked, updated_at: new Date().toISOString() };
       $('#save').disabled = true;
       safe(async () => {
         if (n) await api('products', { method: 'POST', body: row, headers: PREF }); else await api('products?id=eq.' + encodeURIComponent(p.id), { method: 'PATCH', body: row, headers: PREF });

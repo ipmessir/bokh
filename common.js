@@ -80,7 +80,10 @@
     const base = Math.max(0, Number(p.price) || 0), pct = Math.min(90, Math.max(0, Math.round(Number(p.discount_percent) || 0)));
     const price = unitPrice(base, pct);
     const old = pct > 0 ? base : (p.old_price && Number(p.old_price) > price ? Number(p.old_price) : null);
-    return { ...p, base_price: base, discount_percent: pct, price, old_price: old, specs: Array.isArray(p.specs) ? p.specs.filter(s => s && s.k) : [], stock: ['in', 'out', 'soon'].includes(p.stock) ? p.stock : 'in' };
+    let images = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+    if (!images.length && p.image) images = [p.image];
+    const image = images[0] || p.image || '';
+    return { ...p, base_price: base, discount_percent: pct, price, old_price: old, image, images, specs: Array.isArray(p.specs) ? p.specs.filter(s => s && s.k) : [], stock: ['in', 'out', 'soon'].includes(p.stock) ? p.stock : 'in' };
   };
   const discountPct = p => (p.old_price && p.old_price > p.price) ? Math.round((1 - p.price / p.old_price) * 100) : 0;
   const tone = p => 't' + ([...String(p.slug)].reduce((a, c) => a + c.charCodeAt(0), 0) % 4);
@@ -146,8 +149,8 @@
     breadcrumb: items => ({ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it[0], item: absUrl(it[1]) })) }),
     itemList: ps => ({ '@context': 'https://schema.org', '@type': 'ItemList', itemListElement: ps.slice(0, 24).map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: absUrl(productUrl(p)), name: p.name })) }),
     product(p, st, bn, cn) {
-      const img = p.image ? safeUrl(p.image) : absUrl('og-image.jpg');
-      const o = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: seo.desc(p, st, bn), sku: p.sku || p.slug, image: [img], url: absUrl(productUrl(p)) };
+      const imgs = (p.images && p.images.length) ? p.images.map(u => safeUrl(u)).filter(Boolean) : (p.image ? [safeUrl(p.image)] : [absUrl('og-image.jpg')]);
+      const o = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description: seo.desc(p, st, bn), sku: p.sku || p.slug, image: imgs, url: absUrl(productUrl(p)) };
       if (bn) o.brand = { '@type': 'Brand', name: bn }; if (p.model) o.mpn = p.model; if (cn) o.category = cn;
       o.offers = { '@type': 'Offer', url: absUrl(productUrl(p)), priceCurrency: 'IRR', price: String(p.price * 10), itemCondition: 'https://schema.org/NewCondition', availability: p.stock === 'out' ? 'https://schema.org/OutOfStock' : p.stock === 'soon' ? 'https://schema.org/PreOrder' : 'https://schema.org/InStock', seller: { '@type': 'Organization', name: siteName(st) } };
       return o;

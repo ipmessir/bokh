@@ -345,3 +345,84 @@ details.ord[open] summary{margin-bottom:10px}
 .sk .l{height:12px;border-radius:6px;background:#eef1f8;margin:10px 12px}
 @keyframes sk{to{background-position:-200% 0}}
 .products:empty,#featured,#grid{min-height:300px}
+
+/* ─── Custom refinements (hand-crafted feel) ─── */
+:root {
+  --radius-card: 14px;
+  --radius-btn: 11px;
+  --shadow-soft: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.1);
+}
+
+/* Product cards – slightly more distinctive */
+.card {
+  border-radius: var(--radius-card) !important;
+  border: 1px solid var(--line);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
+  box-shadow: var(--shadow-soft);
+}
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+  border-color: #c7d2e8;
+}
+.card .price {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Buttons – softer, less generic */
+.btn, .btn-primary, button.btn {
+  border-radius: var(--radius-btn) !important;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Header subtle elevation */
+.site-header {
+  box-shadow: 0 1px 0 var(--line), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+
+/* Hero slides – softer corners */
+.slide {
+  border-radius: 18px !important;
+}
+
+/* Section titles */
+.head h2, .head h1 {
+  letter-spacing: -0.03em;
+  position: relative;
+}
+
+/* Footer slight distinction */
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, #f8fafc 0%, #fff 40%);
+}
+
+/* Inputs */
+.search, input, select, textarea {
+  border-radius: 12px;
+}
+
+/* Discount badge more personal */
+.badge-off, .discount-badge, .tag-sale {
+  border-radius: 6px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Product gallery */
+.pd-gallery { display: grid; gap: 12px; }
+.pd-main { border-radius: 16px; overflow: hidden; background: var(--bg); aspect-ratio: 1; }
+.pd-main img { width: 100%; height: 100%; object-fit: cover; }
+.pd-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.pd-thumb {
+  width: 64px; height: 64px; border-radius: 10px; overflow: hidden;
+  border: 2px solid transparent; padding: 0; background: var(--bg); cursor: pointer;
+}
+.pd-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pd-thumb.on, .pd-thumb:hover { border-color: var(--blue); }
+@media (min-width: 800px) {
+  .pd-gallery { grid-template-columns: 1fr; }
+}

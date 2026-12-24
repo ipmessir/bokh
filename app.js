@@ -250,7 +250,10 @@
     const p = B.norm(raw), cat = D.categories.find(c => c.slug === p.category), br = D.brands.find(b => b.slug === p.brand), pct = B.discountPct(p);
     const stockTxt = { in: 'موجود در انبار', out: 'ناموجود', soon: 'به‌زودی' }[p.stock], m = D.settings.shop.methods;
     const bnpl = [['snapp', 'snapp-pay', 'اسنپ‌پی'], ['digi', 'digi-pay', 'دیجی‌پی'], ['torob', 'torob-pay', 'ترب‌پی']].filter(x => m[x[0]]);
-    box.innerHTML = `<div class="pd-pic ${B.tone(p)}">${picInner(p, cat)}</div>
+    const gallery = (p.images && p.images.length > 1)
+      ? `<div class="pd-gallery"><div class="pd-main">${picInner(p, cat)}</div><div class="pd-thumbs">${p.images.map((u,i) => `<button type="button" class="pd-thumb${i===0?' on':''}" data-src="${esc(safeUrl(u))}"><img src="${esc(safeUrl(u))}" alt="" loading="lazy"></button>`).join('')}</div></div>`
+      : `<div class="pd-pic ${B.tone(p)}">${picInner(p, cat)}</div>`;
+    box.innerHTML = `${gallery}
 <div class="pd-info"><h1>${esc(p.name)}</h1>
 <div class="pd-meta">${br ? `<span>برند: <a href="${B.brandUrl(br.slug)}">${esc(br.name)}</a></span>` : ''}${cat ? `<span>دسته: <a href="${B.catUrl(cat.slug)}">${esc(cat.name)}</a></span>` : ''}${p.model ? `<span dir="auto">مدل: ${esc(p.model)}</span>` : ''}${p.sku ? `<span dir="ltr">${esc(p.sku)}</span>` : ''}</div>
 <div class="pd-price"><b>${fa(p.price)}</b><small>تومان</small>${pct ? `<del>${fa(p.old_price)}</del><span class="pct">٪${fa(pct)} تخفیف</span>` : ''}</div>
@@ -259,6 +262,14 @@
 ${bnpl.length ? `<div class="bnpl"><b>پرداخت اقساطی و اعتباری</b><div class="logos">${bnpl.map(x => `<img src="${x[1]}.webp" alt="${x[2]}" width="40" height="40" loading="lazy">`).join('')}</div><span>در مرحله‌ی پرداخت می‌توانید با ${bnpl.map(x => x[2]).join('، ')} خرید کنید (نسخه آزمایشی).</span></div>` : ''}
 ${p.description ? `<section class="pd-sec"><h2>معرفی</h2><p>${esc(p.description)}</p></section>` : ''}
 ${p.specs.length ? `<section class="pd-sec"><h2>مشخصات</h2><dl class="specs">${p.specs.map(s => `<div><dt>${esc(s.k)}</dt><dd>${esc(s.v)}</dd></div>`).join('')}</dl></section>` : ''}</div>`;
+    // gallery thumbs
+    const mainImg = box.querySelector('.pd-main img, .pd-pic img');
+    box.querySelectorAll('.pd-thumb').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (mainImg) mainImg.src = btn.dataset.src;
+        box.querySelectorAll('.pd-thumb').forEach(b => b.classList.toggle('on', b === btn));
+      });
+    });
     $('#crumbs').innerHTML = `<li><a href="./">خانه</a></li><li><a href="products">محصولات</a></li>${cat ? `<li><a href="${B.catUrl(cat.slug)}">${esc(cat.name)}</a></li>` : ''}<li>${esc(p.name)}</li>`;
     const rel = D.products.filter(x => x.category === p.category && x.slug !== p.slug).slice(0, 4);
     if (rel.length) { $('#related').hidden = false; $('#relGrid').innerHTML = rel.map(x => card(B.norm(x), D)).join(''); }
