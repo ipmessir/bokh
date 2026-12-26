@@ -298,28 +298,69 @@ ${p.specs.length ? `<section class="pd-sec"><h2>مشخصات</h2><dl class="spec
     const welcome = ag.welcome || 'سلام! چطور می‌تونم کمکتون کنم؟ درباره محصولات، ارسال و پرداخت بپرسید.';
     const btn = document.createElement('button');
     btn.id = 'bkhAgentBtn'; btn.className = 'bkh-agent-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'پشتیبانی');
-    btn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
+    btn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
     const panel = document.createElement('div');
     panel.id = 'bkhAgentPanel'; panel.className = 'bkh-agent-panel'; panel.hidden = true;
     panel.innerHTML = `<div class="bkh-agent-head"><span>پشتیبانی بخارچی</span><button type="button" id="bkhAgentClose" aria-label="بستن">×</button></div>
-      <div class="bkh-agent-body" id="bkhAgentBody"><div class="bkh-agent-msg">${welcome.replace(/</g,'&lt;')}</div></div>
+      <div class="bkh-agent-body" id="bkhAgentBody"><div class="bkh-agent-msg">${String(welcome).replace(/</g,'&lt;')}</div>
+      <div class="bkh-agent-msg" style="background:#edf2f7;border-style:dashed">سوال‌های پرتکرار: ارسال · پرداخت · گارانتی · تخفیف</div></div>
       <div class="bkh-agent-foot"><input id="bkhAgentIn" maxlength="400" placeholder="پیام شما…"><button type="button" id="bkhAgentSend">ارسال</button></div>`;
     document.body.appendChild(btn); document.body.appendChild(panel);
-    const body = () => document.getElementById('bkhAgentBody');
-    const reply = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg'; d.textContent = text; body().appendChild(d); body().scrollTop = body().scrollHeight; };
-    const ask = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg me'; d.textContent = text; body().appendChild(d); };
-    btn.onclick = () => { panel.hidden = !panel.hidden; };
+    const bodyEl = () => document.getElementById('bkhAgentBody');
+    const reply = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg'; d.textContent = text; bodyEl().appendChild(d); bodyEl().scrollTop = bodyEl().scrollHeight; };
+    const ask = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg me'; d.textContent = text; bodyEl().appendChild(d); };
+    btn.onclick = () => { panel.hidden = !panel.hidden; if (!panel.hidden) document.getElementById('bkhAgentIn').focus(); };
     document.getElementById('bkhAgentClose').onclick = () => { panel.hidden = true; };
-    const send = () => {
+
+    const localAns = (q) => {
+      const products = (D && D.products) || [];
+      const s = (D && D.settings && D.settings.site) || {};
+      const pr = (D && D.settings && D.settings.promo) || {};
+      const shop = (D && D.settings && D.settings.shop) || {};
+      if (/ارسال|پیک|تحویل|حمل/.test(q)) return shop.shipping ? (`هزینه ارسال حدود ${Number(shop.shipping).toLocaleString('fa-IR')} تومان است و در سبد خرید محاسبه می‌شود.`) : 'ارسال در بسیاری از سفارش‌ها رایگان است؛ مبلغ نهایی در سبد خرید مشخص می‌شود.';
+      if (/پرداخت|اقساط|اسنپ|دیجی|ترب|کارت/.test(q)) return 'پرداخت آنلاین و روش‌های اعتباری (در صورت فعال بودن در فروشگاه) در مرحله پرداخت در دسترس است.';
+      if (/گارانتی|ضمانت|اصالت/.test(q)) return 'کالاها با تضمین اصالت و گارانتی معتبر عرضه می‌شوند.';
+      if (/تخفیف|کد/.test(q)) return (pr.active && pr.code) ? (`کد تخفیف فعال: ${pr.code} با ${pr.percent}٪ تخفیف — از بنر صفحه اصلی هم قابل کپی است.`) : 'در حال حاضر کد تخفیف عمومی فعالی اعلام نشده؛ پیشنهادهای ویژه را در محصولات ببینید.';
+      if (/تماس|پشتیبانی|شماره|تلفن/.test(q)) return [s.phone && `تلفن: ${s.phone}`, s.email && `ایمیل: ${s.email}`, s.address && `آدرس: ${s.address}`].filter(Boolean).join(' · ') || 'از صفحه تماس با ما پیام بگذارید.';
+      if (/یخچال|لباسشویی|تلویزیون|اسپلیت|بخاری|جارو|ظرفشویی/.test(q)) {
+        const hit = products.filter(p => (p.name || '').includes(q.slice(0, 4)) || (p.category && q.includes(p.category))).slice(0, 3);
+        if (hit.length) return 'نمونه‌ها: ' + hit.map(p => p.name).join(' · ') + ' — از منوی محصولات ببینید.';
+        return 'دسته‌بندی‌ها را از صفحه اصلی یا «محصولات» ببینید.';
+      }
+      if (/سلام|درود|hi|hello/.test(q.toLowerCase())) return welcome;
+      return 'برای راهنمایی دقیق‌تر از منوی محصولات استفاده کنید یا در صفحه تماس پیام بگذارید. می‌توانید درباره ارسال، پرداخت، گارانتی و تخفیف بپرسید.';
+    };
+
+    const callApi = async (q) => {
+      const url = (ag.apiUrl || '').trim().replace(/\/$/, '');
+      const key = (ag.apiKey || '').trim();
+      if (!url || !key) return null;
+      const endpoint = /\/chat\/completions$/.test(url) ? url : url + '/chat/completions';
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model: ag.model || 'grok-2-latest',
+          temperature: 0.4,
+          messages: [
+            { role: 'system', content: 'تو پشتیبان فروشگاه لوازم خانگی بخارچی هستی. کوتاه و مودب و فارسی جواب بده. فقط درباره خرید، ارسال، پرداخت و محصولات.' },
+            { role: 'user', content: q }
+          ]
+        })
+      });
+      if (!r.ok) return null;
+      const j = await r.json().catch(() => ({}));
+      return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || null;
+    };
+
+    const send = async () => {
       const inp = document.getElementById('bkhAgentIn'); const q = (inp.value || '').trim(); if (!q) return;
       ask(q); inp.value = '';
-      let a = 'برای راهنمایی دقیق‌تر با پشتیبانی تماس بگیرید یا از صفحه تماس استفاده کنید.';
-      if (/ارسال|پیک|تحویل/.test(q)) a = 'ارسال به سراسر کشور انجام می‌شود. هزینه ارسال در مرحله ثبت سفارش مشخص می‌شود.';
-      else if (/پرداخت|اقساط|اسنپ|دیجی|ترب/.test(q)) a = 'پرداخت آنلاین و روش‌های اعتباری (در صورت فعال بودن) در صفحه پرداخت در دسترس است.';
-      else if (/گارانتی|ضمانت/.test(q)) a = 'کالاها با گارانتی معتبر و تضمین اصالت عرضه می‌شوند.';
-      else if (/تخفیف|کد/.test(q)) a = 'اگر کد تخفیف فعال باشد در بنر صفحه اصلی نمایش داده می‌شود و می‌توانید کپی کنید.';
-      else if (/سلام|درود|hi|hello/.test(q.toLowerCase())) a = welcome;
-      setTimeout(() => reply(a), 350);
+      const wait = document.createElement('div'); wait.className = 'bkh-agent-msg'; wait.textContent = '…'; bodyEl().appendChild(wait);
+      let a = null;
+      try { a = await callApi(q); } catch (e) { a = null; }
+      wait.textContent = a || localAns(q);
+      bodyEl().scrollTop = bodyEl().scrollHeight;
     };
     document.getElementById('bkhAgentSend').onclick = send;
     document.getElementById('bkhAgentIn').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });

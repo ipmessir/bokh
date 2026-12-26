@@ -6,7 +6,9 @@
   'use strict';
   if (window.top !== window.self) { document.documentElement.hidden = true; try { window.top.location = location.href; } catch { } return; }
   const B = window.BKH, { C, $, $$, fa, esc, safeUrl } = B;
-  const app = $('#app'), IDLE = 30 * 60 * 1000;
+  const app = $('#app'), IDLE = 30 * 60 * 1000, THEME_KEY = 'bkh_admin_theme';
+  const applyTheme = (t) => { document.documentElement.dataset.theme = t; try { localStorage.setItem(THEME_KEY, t); } catch {} };
+  try { applyTheme(localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'); } catch { applyTheme('light'); }
   const auth = B.configured ? B.makeAuth(sessionStorage, 'bkh_admin_sess') : null;
   let D = { products: [], brands: [], categories: [], notifications: [], messages: [], orders: [], settings: {} }, tab = 'dash', idleT, fails = 0, lockUntil = 0, autoNotify = true;
   const toastEl = document.createElement('div'); toastEl.className = 'toast'; toastEl.hidden = true; document.body.appendChild(toastEl);
@@ -103,6 +105,7 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
     <span class="sp"></span>
     <label class="chk"><input type="checkbox" id="an" ${autoNotify ? 'checked' : ''}> اعلان خودکار</label>
     <span class="who" dir="ltr">${esc((auth.get() || {}).email || '')}</span>
+    <button class="btn ghost sm" id="themeBtn" type="button" title="حالت روشن/تاریک">🌓</button>
     <a class="btn ghost sm" href="./" target="_blank" rel="noopener">مشاهده سایت</a>
     <button class="btn danger sm" id="lo">خروج</button>
   </header>
@@ -111,6 +114,8 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
 </div>`;
     $('#lo').onclick = () => logout();
     $('#an').onchange = e => autoNotify = e.target.checked;
+    const th = document.documentElement.dataset.theme || 'light';
+    $('#themeBtn').onclick = () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     const side = $('#sidebar'), overlay = $('#overlay');
     $('#menuBtn').onclick = () => { side.classList.toggle('open'); overlay.classList.toggle('show'); };
     overlay.onclick = () => { side.classList.remove('open'); overlay.classList.remove('show'); };
@@ -141,7 +146,7 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
     D.products.forEach(p => { topCats[p.category] = (topCats[p.category] || 0) + 1; });
     const catStats = Object.entries(topCats).map(([s, n]) => ({ name: catName(s) || s, n })).sort((a, b) => b.n - a.n).slice(0, 5);
     main().innerHTML = `<h2>داشبورد</h2>
-<div class="stats">
+<div class="stats anim-stats">
   <div class="stat"><b>${fa(D.products.length)}</b><span>محصول</span></div>
   <div class="stat"><b>${fa(D.orders.length)}</b><span>کل سفارش‌ها</span></div>
   <div class="stat"><b>${fa(paid)}</b><span>فروش پرداخت‌شده (تومان)</span></div>
@@ -151,14 +156,14 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
   <div class="stat"><b>${fa(noImg)}</b><span>بدون تصویر</span></div>
   <div class="stat"><b>${D.settings.shop.sandbox ? 'آزمایشی' : 'واقعی'}</b><span>حالت درگاه</span></div>
 </div>
-<div class="grid g2">
-  <div class="panel"><h3>آخرین سفارش‌ها</h3>
+<div class="grid g2 anim-panels">
+  <div class="panel anim-in"><h3>آخرین سفارش‌ها</h3>
     ${recent.length ? `<div class="tbl">${recent.map(o => `<div class="item noimg"><div><b>#${esc(String(o.number || o.id).slice(0, 10))}</b><small>${dt(o.created_at)} • ${fa(o.total)} تومان</small><br>
     <span class="pill ${esc(o.status)}">${esc(OS[o.status] || o.status)}</span>
     <span class="pill ${esc(o.pay_status)}">${esc(PS[o.pay_status] || o.pay_status)}</span></div></div>`).join('')}</div>` : '<p class="hint">هنوز سفارشی ثبت نشده.</p>'}
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" data-go="orders">همه سفارش‌ها</button></div>
   </div>
-  <div class="panel"><h3>وضعیت فروشگاه</h3>
+  <div class="panel anim-in delay"><h3>وضعیت فروشگاه</h3>
     <ul style="margin:0;padding:0 18px;line-height:2">
       <li>سفارش در انتظار پرداخت: <b>${fa(pendingPay)}</b></li>
       <li>برندها: <b>${fa(D.brands.length)}</b> · دسته‌ها: <b>${fa(D.categories.length)}</b></li>
@@ -437,43 +442,135 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
 
   /* ---------- agents ---------- */
   function agentsView() {
-    const ag = (D.settings && D.settings.agents) || { adminChat: true, customerChat: true, autoReport: false, stockAlert: true, welcome: 'سلام! چطور می‌تونم کمکتون کنم؟', apiUrl: '', apiKey: '' };
+    const ag = (D.settings && D.settings.agents) || {};
+    const paid = D.orders.filter(o => o.pay_status === 'paid');
+    const paidSum = paid.reduce((a, o) => a + Number(o.total || 0), 0);
+    const out = D.products.filter(p => p.stock === 'out');
+    const unread = D.messages.filter(m => !m.read).length;
     main().innerHTML = `<h2>پنل ایجنت‌ها</h2>
+<div class="stats" style="margin-bottom:14px">
+  <div class="stat"><b>${fa(paid.length)}</b><span>سفارش پرداخت‌شده</span></div>
+  <div class="stat"><b>${fa(paidSum)}</b><span>جمع فروش (تومان)</span></div>
+  <div class="stat"><b>${fa(out.length)}</b><span>ناموجود</span></div>
+  <div class="stat"><b>${fa(unread)}</b><span>پیام خوانده‌نشده</span></div>
+</div>
 <div class="grid g2">
-  <div class="panel">
-    <h3>دستیار مدیر (داخل پنل)</h3>
-    <p class="hint">از ایجنت برای مدیریت سریع‌تر استفاده کنید: خلاصه سفارش‌ها، پیشنهاد سئو، و دستورات متنی.</p>
-    <label class="chk"><input type="checkbox" id="agAdmin" ${ag.adminChat ? 'checked' : ''}> فعال باشد</label>
-    <div id="agChat" class="panel" style="margin-top:12px;max-height:280px;overflow:auto;background:var(--bg);box-shadow:none">
-      <div class="hint">نمونه گفتگو (نسخه اولیه — قابل اتصال به API)</div>
-      <div style="margin-top:8px"><b>شما:</b> امروز چند سفارش پرداخت‌شده داریم؟</div>
-      <div style="margin-top:6px"><b>ایجنت:</b> ${fa(D.orders.filter(o => o.pay_status === 'paid').length)} سفارش پرداخت‌شده · جمع ${fa(D.orders.filter(o => o.pay_status === 'paid').reduce((a, o) => a + Number(o.total), 0))} تومان</div>
+  <div class="panel wide2">
+    <div class="row sp"><h3 style="margin:0">دستیار مدیر</h3>
+      <span class="tag ${ag.apiUrl ? 'ok' : ''}">${ag.apiUrl ? 'متصل به API' : 'منطق داخلی'}</span></div>
+    <p class="hint">سوال بپرسید یا دستور بدهید. اگر API تنظیم شده باشد از مدل استفاده می‌شود؛ وگرنه از داده فروشگاه جواب می‌دهد.</p>
+    <div id="agChat" class="ag-chat"></div>
+    <div class="row" style="margin-top:10px;gap:8px">
+      <input class="in" id="agInput" placeholder="مثال: محصولات ناموجود را بگو · خلاصه فروش · چند پیام خوانده‌نشده داریم؟" style="flex:1">
+      <button class="btn" id="agSend">ارسال</button>
     </div>
-    <div class="row" style="margin-top:10px">
-      <input class="in" id="agInput" placeholder="دستور بدهید… مثلاً: محصولات ناموجود را لیست کن" style="flex:1">
-      <button class="btn sm" id="agSend">ارسال</button>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">
+      <button type="button" class="btn ghost sm" data-q="خلاصه فروش امروز را بگو">خلاصه فروش</button>
+      <button type="button" class="btn ghost sm" data-q="محصولات ناموجود را لیست کن">ناموجودها</button>
+      <button type="button" class="btn ghost sm" data-q="چند پیام خوانده‌نشده داریم؟">پیام‌ها</button>
+      <button type="button" class="btn ghost sm" data-q="چند محصول منتشر شده داریم؟">محصولات</button>
     </div>
   </div>
   <div class="panel">
-    <h3>چت‌بات مشتری (روی سایت)</h3>
-    <label class="chk"><input type="checkbox" id="agCust" ${ag.customerChat ? 'checked' : ''}> نمایش ویجت چت در سایت</label>
-    <label class="f" style="margin-top:10px">پیام خوش‌آمد<textarea id="agWelcome" maxlength="300">${esc(ag.welcome || '')}</textarea></label>
-    <p class="hint">ویجت گوشه سایت برای پاسخ به سوالات متداول خریدار فعال می‌شود.</p>
+    <h3>چت‌بات مشتری</h3>
+    <label class="chk"><input type="checkbox" id="agCust" ${ag.customerChat !== false ? 'checked' : ''}> نمایش ویجت در سایت</label>
+    <label class="f" style="margin-top:10px">پیام خوش‌آمد<textarea id="agWelcome" maxlength="300">${esc(ag.welcome || 'سلام! چطور می‌تونم کمکتون کنم؟')}</textarea></label>
   </div>
   <div class="panel">
     <h3>اتوماسیون</h3>
-    <label class="chk"><input type="checkbox" id="agStock" ${ag.stockAlert ? 'checked' : ''}> هشدار موجودی صفر در داشبورد</label>
-    <label class="chk"><input type="checkbox" id="agReport" ${ag.autoReport ? 'checked' : ''}> یادآوری گزارش فروش هفتگی</label>
-    <p class="hint" style="margin-top:8px">اتوماسیون کامل نیاز به زمان‌بند خارجی یا Edge Function دارد؛ فعلاً در پنل نمایش داده می‌شود.</p>
+    <label class="chk"><input type="checkbox" id="agStock" ${ag.stockAlert !== false ? 'checked' : ''}> هشدار موجودی صفر در داشبورد</label>
+    <label class="chk"><input type="checkbox" id="agReport" ${ag.autoReport ? 'checked' : ''}> یادآوری گزارش فروش</label>
+    <label class="chk"><input type="checkbox" id="agAdmin" ${ag.adminChat !== false ? 'checked' : ''}> دستیار مدیر فعال</label>
   </div>
-  <div class="panel">
-    <h3>اتصال مدل هوش مصنوعی (اختیاری)</h3>
-    <label class="f">آدرس API<input id="agUrl" dir="ltr" maxlength="300" value="${esc(ag.apiUrl || '')}" placeholder="https://..."></label>
-    <label class="f">کلید (فقط در پنل ذخیره می‌شود)<input id="agKey" dir="ltr" type="password" maxlength="200" value="${esc(ag.apiKey || '')}" placeholder="sk-..."></label>
-    <p class="hint">اگر خالی باشد، ایجنت با منطق داخلی فروشگاه (سفارش، موجودی، آمار) پاسخ می‌دهد.</p>
-    <div style="margin-top:12px"><button class="btn" id="agSave">ذخیره تنظیمات ایجنت</button></div>
+  <div class="panel wide2">
+    <h3>اتصال مدل هوش مصنوعی</h3>
+    <p class="hint">پیشنهاد: اتصال به <b>Grok (xAI)</b> — آدرس <code dir="ltr">https://api.x.ai/v1</code> و مدل <code dir="ltr">grok-2-latest</code>. کلید را از console.x.ai بسازید. هر API سازگار با OpenAI هم کار می‌کند.</p>
+    <div class="grid g2">
+      <label class="f">آدرس پایه API<input id="agUrl" dir="ltr" maxlength="400" value="${esc(ag.apiUrl || '')}" placeholder="https://api.x.ai/v1"></label>
+      <label class="f">کلید API<input id="agKey" dir="ltr" type="password" maxlength="300" value="${esc(ag.apiKey || '')}" placeholder="sk-..." autocomplete="off"></label>
+    </div>
+    <label class="f" style="margin-top:10px">نام مدل<input id="agModel" dir="ltr" maxlength="100" value="${esc(ag.model || 'grok-2-latest')}" placeholder="grok-2-latest"></label>
+    <div class="row" style="margin-top:14px;gap:8px">
+      <button class="btn" id="agSave">ذخیره تنظیمات ایجنت</button>
+      <button class="btn ghost" id="agTest" type="button">تست اتصال</button>
+      <span class="hint" id="agTestMsg"></span>
+    </div>
   </div>
 </div>`;
+
+    const chat = $('#agChat');
+    const push = (who, text) => {
+      const d = document.createElement('div');
+      d.className = 'ag-bubble ' + (who === 'me' ? 'me' : 'bot');
+      d.innerHTML = `<b>${who === 'me' ? 'شما' : 'ایجنت'}</b><div>${esc(text)}</div>`;
+      chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+    };
+    push('bot', 'آماده‌ام. از دکمه‌های سریع استفاده کنید یا سوال بنویسید.');
+
+    const localAnswer = (q) => {
+      const paid = D.orders.filter(o => o.pay_status === 'paid');
+      const sum = paid.reduce((a, o) => a + Number(o.total || 0), 0);
+      const out = D.products.filter(p => p.stock === 'out');
+      const draft = D.products.filter(p => !p.published);
+      if (/فروش|سفارش|پرداخت|خلاصه/.test(q)) return `${fa(paid.length)} سفارش پرداخت‌شده · جمع فروش ${fa(sum)} تومان · کل سفارش‌ها ${fa(D.orders.length)}`;
+      if (/ناموجود|اتمام|موجودی/.test(q)) return out.length ? ('ناموجودها: ' + out.slice(0, 12).map(p => p.name).join('، ') + (out.length > 12 ? '…' : '')) : 'همه محصولات موجود هستند.';
+      if (/پیام/.test(q)) return `${fa(D.messages.filter(m => !m.read).length)} پیام خوانده‌نشده از ${fa(D.messages.length)} پیام`;
+      if (/محصول|کالا|منتشر/.test(q)) return `${fa(D.products.length)} محصول · ${fa(D.products.filter(p => p.published).length)} منتشرشده · ${fa(draft.length)} پیش‌نویس · ${fa(D.brands.length)} برند · ${fa(D.categories.length)} دسته`;
+      if (/تخفیف|کد/.test(q)) { const pr = D.settings.promo || {}; return pr.active ? `کد فعال: ${pr.code} با ٪${fa(pr.percent)} تخفیف` : 'کد تخفیف فعالی نیست.'; }
+      return 'می‌توانم درباره فروش، موجودی، پیام‌ها، محصولات و کد تخفیف کمک کنم. برای پاسخ هوشمندانه‌تر API را تنظیم کنید.';
+    };
+
+    const contextBlob = () => {
+      const paid = D.orders.filter(o => o.pay_status === 'paid');
+      return `فروشگاه بخارچی. محصولات: ${D.products.length}، منتشر: ${D.products.filter(p => p.published).length}، ناموجود: ${D.products.filter(p => p.stock === 'out').length}. سفارش‌ها: ${D.orders.length}، پرداخت‌شده: ${paid.length}، جمع فروش پرداخت‌شده: ${paid.reduce((a,o)=>a+Number(o.total||0),0)} تومان. پیام خوانده‌نشده: ${D.messages.filter(m=>!m.read).length}. برندها: ${D.brands.length}. دسته‌ها: ${D.categories.length}.`;
+    };
+
+    const callApi = async (q) => {
+      const url = ($('#agUrl') && $('#agUrl').value || ag.apiUrl || '').trim().replace(/\/$/, '');
+      const key = ($('#agKey') && $('#agKey').value || ag.apiKey || '').trim();
+      const model = ($('#agModel') && $('#agModel').value || ag.model || 'grok-2-latest').trim();
+      if (!url || !key) return null;
+      const endpoint = /\/chat\/completions$/.test(url) ? url : url + '/chat/completions';
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({
+          model,
+          temperature: 0.3,
+          messages: [
+            { role: 'system', content: 'تو دستیار مدیریت فروشگاه لوازم خانگی بخارچی هستی. فقط فارسی و مختصر جواب بده. داده فروشگاه: ' + contextBlob() },
+            { role: 'user', content: q }
+          ]
+        })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
+      const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (!text) throw new Error('پاسخ خالی از API');
+      return String(text).trim();
+    };
+
+    const ask = async (q) => {
+      q = (q || '').trim(); if (!q) return;
+      if (ag.adminChat === false) return toast('دستیار مدیر خاموش است');
+      push('me', q);
+      $('#agInput').value = '';
+      push('bot', 'در حال فکر کردن…');
+      const pending = chat.lastChild;
+      try {
+        let ans = null;
+        try { ans = await callApi(q); } catch (e) { if (($('#agUrl').value || ag.apiUrl || '').trim()) pending.querySelector('div').textContent = 'خطای API: ' + (e.message || e) + ' — پاسخ داخلی:'; }
+        if (!ans) ans = localAnswer(q);
+        pending.querySelector('div').textContent = ans;
+      } catch (e) {
+        pending.querySelector('div').textContent = localAnswer(q);
+      }
+    };
+
+    $('#agSend').onclick = () => ask($('#agInput').value);
+    $('#agInput').addEventListener('keydown', e => { if (e.key === 'Enter') ask($('#agInput').value); });
+    main().querySelectorAll('[data-q]').forEach(b => b.onclick = () => ask(b.dataset.q));
+
     $('#agSave').onclick = () => safe(async () => {
       const body = {
         adminChat: $('#agAdmin').checked,
@@ -482,23 +579,25 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
         autoReport: $('#agReport').checked,
         welcome: ($('#agWelcome').value || '').trim().slice(0, 300),
         apiUrl: ($('#agUrl').value || '').trim(),
-        apiKey: ($('#agKey').value || '').trim()
+        apiKey: ($('#agKey').value || '').trim(),
+        model: ($('#agModel').value || 'gpt-4o-mini').trim()
       };
       await saveSetting('agents', body);
+      toast('تنظیمات ایجنت ذخیره شد');
+      // refresh local ag without full re-render of chat history preference: reload view
+      await loadAll();
       agentsView();
-    }, 'تنظیمات ایجنت ذخیره شد');
-    $('#agSend').onclick = () => {
-      const q = ($('#agInput').value || '').trim(); if (!q) return;
-      const box = $('#agChat');
-      const paid = D.orders.filter(o => o.pay_status === 'paid');
-      const out = D.products.filter(p => p.stock === 'out');
-      let ans = 'متوجه نشدم. می‌توانید درباره سفارش‌ها، موجودی یا تعداد محصولات بپرسید.';
-      if (/سفارش|فروش|پرداخت/.test(q)) ans = `${fa(paid.length)} سفارش پرداخت‌شده · جمع ${fa(paid.reduce((a, o) => a + Number(o.total), 0))} تومان`;
-      else if (/ناموجود|موجودی|اتمام/.test(q)) ans = out.length ? out.slice(0, 8).map(p => p.name).join('، ') : 'همه محصولات موجودند.';
-      else if (/محصول|کالا/.test(q)) ans = `${fa(D.products.length)} محصول · ${fa(D.products.filter(p => p.published).length)} منتشر شده`;
-      else if (/پیام/.test(q)) ans = `${fa(D.messages.filter(m => !m.read).length)} پیام خوانده‌نشده`;
-      box.innerHTML += `<div style="margin-top:10px"><b>شما:</b> ${esc(q)}</div><div style="margin-top:4px"><b>ایجنت:</b> ${esc(ans)}</div>`;
-      $('#agInput').value = ''; box.scrollTop = box.scrollHeight;
+    }, '');
+
+    $('#agTest').onclick = async () => {
+      const msg = $('#agTestMsg'); msg.textContent = 'در حال تست…'; msg.className = 'hint';
+      try {
+        const ans = await callApi('فقط بگو: اتصال برقرار است');
+        if (ans) { msg.textContent = 'اتصال موفق ✓'; msg.className = 'hint ok'; }
+        else { msg.textContent = 'API خالی است — از منطق داخلی استفاده می‌شود'; msg.className = 'hint'; }
+      } catch (e) {
+        msg.textContent = 'ناموفق: ' + (e.message || e); msg.className = 'hint bad';
+      }
     };
   }
 

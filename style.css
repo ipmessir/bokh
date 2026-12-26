@@ -106,7 +106,7 @@ a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 .brand-strip.native{overflow-x:auto;scrollbar-width:none}
 .mq-track{display:flex;gap:10px;width:max-content;will-change:transform;padding:2px 0}
 .mq-track li{flex:0 0 auto}
-.mq-track a{display:flex;flex-direction:column;align-items:center;justify-content:center;width:112px;height:84px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;user-select:none;-webkit-user-drag:none}
+.mq-track a{display:flex;flex-direction:column;align-items:center;justify-content:center;width:88px;height:88px;background:#fff;border:1px solid var(--line);border-radius:50%;padding:8px;user-select:none;-webkit-user-drag:none}
 .mq-track a:hover{border-color:var(--blue)}
 .mq-track small{font-size:11px;color:var(--muted);line-height:1.5}
 .wm{font-weight:800;font-size:16px;letter-spacing:.03em;font-family:"Helvetica Neue",Arial,sans-serif;line-height:1.4}
@@ -166,7 +166,7 @@ a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 .site-footer a:hover{color:#fff;text-decoration:underline}
 .fcontact{display:grid;gap:2px;color:#aab5d3}
 .fpay .logos{display:flex;gap:8px}
-.fpay img{width:44px;height:44px;border-radius:10px;background:#fff;padding:2px}
+.fpay img{width:44px;height:44px;border-radius:50%;background:#fff;padding:4px;object-fit:contain}
 .fpay span{display:block;margin-top:8px;font-size:12.5px;color:#93a0c2}
 .foot-bottom{border-top:1px solid rgba(255,255,255,.12);padding-block:14px;font-size:12.5px;color:#93a0c2}
 @media(min-width:900px){.fgrid{grid-template-columns:1.6fr 1fr 1fr 1fr 1.1fr}.fabout{grid-column:auto}}
@@ -281,7 +281,7 @@ a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 .fav[aria-pressed="true"]{color:var(--red);border-color:var(--red)}
 .fav[aria-pressed="true"] .ic{fill:var(--red)}
 .bnpl{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;margin-block:14px;display:grid;gap:8px;max-width:520px}
-.bnpl .logos{display:flex;gap:8px}.bnpl img{width:40px;height:40px;border-radius:10px;border:1px solid var(--line)}
+.bnpl .logos{display:flex;gap:8px}.bnpl img{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);object-fit:contain;padding:2px;background:#fff}
 .bnpl span{font-size:13px;color:var(--muted);line-height:1.7}
 .bnpl.sm{margin-top:12px;padding:10px}.bnpl.sm img{width:30px;height:30px}
 .msg{padding:10px 14px;border-radius:10px;font-size:14px;background:#e8eefc}
@@ -680,18 +680,19 @@ body {
   bottom: 20px;
   inset-inline-end: 18px;
   z-index: 60;
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 0;
   background: var(--blue, #1a365d);
   color: #fff;
-  box-shadow: 0 6px 20px rgba(26, 54, 93, .35);
+  box-shadow: 0 8px 24px rgba(26, 54, 93, .3);
   cursor: pointer;
   display: grid;
   place-items: center;
+  transition: transform .15s, box-shadow .15s;
 }
-.bkh-agent-btn:hover { filter: brightness(1.08); }
+.bkh-agent-btn:hover { transform: scale(1.05); box-shadow: 0 10px 28px rgba(26, 54, 93, .4); }
 .bkh-agent-panel {
   position: fixed;
   bottom: 84px;
@@ -760,3 +761,13 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
+
+
+/* Extra polish – handmade formal */
+.cats a { font-size: 13px; font-weight: 600; color: var(--ink); }
+.cat-circle { border: 1px solid var(--line); background: #fff; }
+.cats a:hover .cat-circle { border-color: var(--blue); background: var(--blue-soft); }
+.mq-track a:hover { border-color: var(--blue); }
+.card .pic { background: #f1f3f7; }
+.add { border-radius: 8px; font-weight: 600; }
+.site-footer .fabout p { font-size: 13.5px; }
