@@ -331,26 +331,46 @@ ${p.specs.length ? `<section class="pd-sec"><h2>مشخصات</h2><dl class="spec
       return 'برای راهنمایی دقیق‌تر از منوی محصولات استفاده کنید یا در صفحه تماس پیام بگذارید. می‌توانید درباره ارسال، پرداخت، گارانتی و تخفیف بپرسید.';
     };
 
+    const extractAiText = (j) => {
+      if (!j || typeof j !== 'object') return '';
+      if (typeof j.output_text === 'string') return j.output_text;
+      if (typeof j.output === 'string') return j.output;
+      if (Array.isArray(j.output)) {
+        const parts = [];
+        j.output.forEach(item => {
+          if (typeof item === 'string') parts.push(item);
+          else if (item && item.content) {
+            (Array.isArray(item.content) ? item.content : [item.content]).forEach(c => {
+              if (typeof c === 'string') parts.push(c);
+              else if (c && (c.text || c.value)) parts.push(c.text || c.value);
+            });
+          } else if (item && (item.text || item.content)) parts.push(typeof item.content === 'string' ? item.content : (item.text || ''));
+        });
+        if (parts.length) return parts.join('\n');
+      }
+      if (j.choices && j.choices[0] && j.choices[0].message) return j.choices[0].message.content || '';
+      return '';
+    };
     const callApi = async (q) => {
-      const url = (ag.apiUrl || '').trim().replace(/\/$/, '');
+      let base = (ag.apiUrl || '').trim().replace(/\/$/, '');
       const key = (ag.apiKey || '').trim();
-      if (!url || !key) return null;
-      const endpoint = /\/chat\/completions$/.test(url) ? url : url + '/chat/completions';
+      if (!base || !key) return null;
+      const useResponses = /api\.x\.ai/i.test(base) || /\/responses$/i.test(base);
+      let endpoint = base;
+      if (!/\/(chat\/completions|responses)$/i.test(base)) endpoint = base + (useResponses ? '/responses' : '/chat/completions');
+      const sys = 'تو پشتیبان فروشگاه لوازم خانگی بخارچی هستی. کوتاه و مودب و فارسی جواب بده. فقط درباره خرید، ارسال، پرداخت و محصولات.';
+      const body = /\/responses$/i.test(endpoint)
+        ? { model: ag.model || 'grok-4.7', input: sys + '\n\nسوال مشتری: ' + q }
+        : { model: ag.model || 'grok-4.7', temperature: 0.4, messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] };
       const r = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({
-          model: ag.model || 'grok-2-latest',
-          temperature: 0.4,
-          messages: [
-            { role: 'system', content: 'تو پشتیبان فروشگاه لوازم خانگی بخارچی هستی. کوتاه و مودب و فارسی جواب بده. فقط درباره خرید، ارسال، پرداخت و محصولات.' },
-            { role: 'user', content: q }
-          ]
-        })
+        body: JSON.stringify(body)
       });
       if (!r.ok) return null;
       const j = await r.json().catch(() => ({}));
-      return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || null;
+      const text = extractAiText(j);
+      return text ? String(text).trim() : null;
     };
 
     const send = async () => {

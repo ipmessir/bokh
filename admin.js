@@ -484,12 +484,12 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
   </div>
   <div class="panel wide2">
     <h3>اتصال مدل هوش مصنوعی</h3>
-    <p class="hint">پیشنهاد: اتصال به <b>Grok (xAI)</b> — آدرس <code dir="ltr">https://api.x.ai/v1</code> و مدل <code dir="ltr">grok-2-latest</code>. کلید را از console.x.ai بسازید. هر API سازگار با OpenAI هم کار می‌کند.</p>
+    <p class="hint">پیشنهاد: اتصال به <b>Grok (xAI)</b> — آدرس <code dir="ltr">https://api.x.ai/v1</code> · مدل <code dir="ltr">grok-4.7</code> · مسیر <code dir="ltr">/responses</code>. کلید را از console.x.ai بسازید. هر API سازگار با OpenAI هم کار می‌کند.</p>
     <div class="grid g2">
       <label class="f">آدرس پایه API<input id="agUrl" dir="ltr" maxlength="400" value="${esc(ag.apiUrl || '')}" placeholder="https://api.x.ai/v1"></label>
       <label class="f">کلید API<input id="agKey" dir="ltr" type="password" maxlength="300" value="${esc(ag.apiKey || '')}" placeholder="sk-..." autocomplete="off"></label>
     </div>
-    <label class="f" style="margin-top:10px">نام مدل<input id="agModel" dir="ltr" maxlength="100" value="${esc(ag.model || 'grok-2-latest')}" placeholder="grok-2-latest"></label>
+    <label class="f" style="margin-top:10px">نام مدل<input id="agModel" dir="ltr" maxlength="100" value="${esc(ag.model || 'grok-4.7')}" placeholder="grok-4.7"></label>
     <div class="row" style="margin-top:14px;gap:8px">
       <button class="btn" id="agSave">ذخیره تنظیمات ایجنت</button>
       <button class="btn ghost" id="agTest" type="button">تست اتصال</button>
@@ -525,27 +525,49 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
       return `فروشگاه بخارچی. محصولات: ${D.products.length}، منتشر: ${D.products.filter(p => p.published).length}، ناموجود: ${D.products.filter(p => p.stock === 'out').length}. سفارش‌ها: ${D.orders.length}، پرداخت‌شده: ${paid.length}، جمع فروش پرداخت‌شده: ${paid.reduce((a,o)=>a+Number(o.total||0),0)} تومان. پیام خوانده‌نشده: ${D.messages.filter(m=>!m.read).length}. برندها: ${D.brands.length}. دسته‌ها: ${D.categories.length}.`;
     };
 
+    const extractAiText = (j) => {
+      if (!j || typeof j !== 'object') return '';
+      if (typeof j.output_text === 'string') return j.output_text;
+      if (typeof j.output === 'string') return j.output;
+      if (Array.isArray(j.output)) {
+        const parts = [];
+        j.output.forEach(item => {
+          if (typeof item === 'string') parts.push(item);
+          else if (item && item.content) {
+            (Array.isArray(item.content) ? item.content : [item.content]).forEach(c => {
+              if (typeof c === 'string') parts.push(c);
+              else if (c && (c.text || c.value)) parts.push(c.text || c.value);
+            });
+          } else if (item && (item.text || item.content)) parts.push(typeof item.content === 'string' ? item.content : (item.text || ''));
+        });
+        if (parts.length) return parts.join('\n');
+      }
+      if (j.choices && j.choices[0] && j.choices[0].message) return j.choices[0].message.content || '';
+      if (j.choices && j.choices[0] && j.choices[0].text) return j.choices[0].text;
+      return '';
+    };
     const callApi = async (q) => {
-      const url = ($('#agUrl') && $('#agUrl').value || ag.apiUrl || '').trim().replace(/\/$/, '');
+      let base = ($('#agUrl') && $('#agUrl').value || ag.apiUrl || '').trim().replace(/\/$/, '');
       const key = ($('#agKey') && $('#agKey').value || ag.apiKey || '').trim();
-      const model = ($('#agModel') && $('#agModel').value || ag.model || 'grok-2-latest').trim();
-      if (!url || !key) return null;
-      const endpoint = /\/chat\/completions$/.test(url) ? url : url + '/chat/completions';
+      const model = ($('#agModel') && $('#agModel').value || ag.model || 'grok-4.7').trim();
+      if (!base || !key) return null;
+      const useResponses = /api\.x\.ai/i.test(base) || /\/responses$/i.test(base);
+      let endpoint = base;
+      if (!/\/(chat\/completions|responses)$/i.test(base)) {
+        endpoint = base + (useResponses ? '/responses' : '/chat/completions');
+      }
+      const sys = 'تو دستیار مدیریت فروشگاه لوازم خانگی بخارچی هستی. فقط فارسی و مختصر جواب بده. داده فروشگاه: ' + contextBlob();
+      const body = /\/responses$/i.test(endpoint)
+        ? { model, input: sys + '\n\nسوال مدیر: ' + q }
+        : { model, temperature: 0.3, messages: [{ role: 'system', content: sys }, { role: 'user', content: q }] };
       const r = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-        body: JSON.stringify({
-          model,
-          temperature: 0.3,
-          messages: [
-            { role: 'system', content: 'تو دستیار مدیریت فروشگاه لوازم خانگی بخارچی هستی. فقط فارسی و مختصر جواب بده. داده فروشگاه: ' + contextBlob() },
-            { role: 'user', content: q }
-          ]
-        })
+        body: JSON.stringify(body)
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ('HTTP ' + r.status));
-      const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || j.message || ('HTTP ' + r.status));
+      const text = extractAiText(j);
       if (!text) throw new Error('پاسخ خالی از API');
       return String(text).trim();
     };
