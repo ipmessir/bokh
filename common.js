@@ -164,3 +164,13 @@
   const cust = configured ? makeAuth(localStorage, 'bkh_cs') : null;   // customer session (email OTP)
   window.BKH = { cust, C, SB, KEY, SEED, configured, $, $$, fa, esc, safeUrl, debounce, rest, rpc, makeAuth, norm, unitPrice, discountPct, tone, loadData, cart, totals, seo, productUrl, catUrl, brandUrl, absUrl, ICONS, siteName, isEmail, isMobile };
 })();
+
+/* hidden © → admin */
+document.addEventListener('click', function (e) {
+  var a = e.target && e.target.closest && e.target.closest('a.admin-secret');
+  if (!a) return;
+  e.preventDefault();
+  var base = (window.BKH_CONFIG && window.BKH_CONFIG.SITE_URL) || '';
+  var url = base ? (base.replace(/\/$/, '') + '/admin.html') : 'admin.html';
+  location.assign(url);
+}, true);

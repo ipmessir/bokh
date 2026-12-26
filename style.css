@@ -775,18 +775,24 @@ body {
 /* hidden admin entry on © */
 .admin-secret{
   color:inherit;
-  text-decoration:none;
-  cursor:default;
+  text-decoration:none !important;
+  cursor:pointer;
   border:0;
-  padding:0;
-  margin:0;
+  padding:8px 6px;
+  margin:-8px -6px;
   font:inherit;
-  opacity:.85;
+  opacity:.9;
+  display:inline-block;
+  line-height:1;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;
+  z-index:2;
 }
 .admin-secret:hover,
-.admin-secret:focus{
+.admin-secret:focus,
+.admin-secret:active{
   color:inherit;
-  text-decoration:none;
+  text-decoration:none !important;
   opacity:1;
   outline:none;
 }
