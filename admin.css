@@ -18,8 +18,8 @@
   --amber-soft: #fffbeb;
   --sidebar-w: 240px;
   --radius: 12px;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+  --shadow: none;
+  --shadow-md: none;
   --font: "Vazirmatn", "Vazir", Tahoma, system-ui, sans-serif;
 }
 
@@ -114,14 +114,15 @@ a { color: var(--blue); text-decoration: none; }
     transform: translateX(110%);
     transition: transform 0.25s ease;
     z-index: 40;
-    box-shadow: -8px 0 24px rgba(0,0,0,.2);
+    box-shadow: none;
+    border-inline-start: 1px solid rgba(255,255,255,0.08);
   }
   .sidebar.open { transform: translateX(0); }
   .sidebar-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.45);
+    background: rgba(15, 23, 42, 0.28);
     z-index: 35;
   }
   .sidebar-overlay.show { display: block; }
@@ -136,7 +137,7 @@ a { color: var(--blue); text-decoration: none; }
 }
 
 .sidebar {
-  background: #0f172a;
+  background: #0b1220;
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
@@ -144,10 +145,12 @@ a { color: var(--blue); text-decoration: none; }
   top: 0;
   height: 100vh;
   overflow-y: auto;
+  border-inline-start: 1px solid rgba(255,255,255,0.06);
+  box-shadow: none;
 }
 .sidebar .logo-wrap {
   padding: 20px 18px 16px;
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -190,8 +193,15 @@ a { color: var(--blue); text-decoration: none; }
   color: #e2e8f0;
 }
 .side-nav button[aria-selected="true"] {
-  background: var(--blue);
-  color: #fff;
+  background: rgba(59, 130, 246, 0.22) !important;
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 0 #3b82f6;
+}
+.side-nav button[aria-selected="true"] span,
+.side-nav button[aria-selected="true"] .nav-ic {
+  color: #fff !important;
+  stroke: #fff !important;
+  opacity: 1 !important;
 }
 .side-nav button .badge {
   margin-inline-start: auto;
@@ -427,35 +437,48 @@ label.f textarea:focus {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 16px;
+  padding: 14px 14px 14px 16px;
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
 }
 .stat::before {
   content: "";
   position: absolute;
-  top: 0;
+  top: 10px;
+  bottom: 10px;
   inset-inline-start: 0;
-  width: 4px;
-  height: 100%;
+  width: 3px;
   background: var(--blue);
-  border-radius: 0 2px 2px 0;
+  border-radius: 0 3px 3px 0;
 }
 .stat:nth-child(2)::before { background: var(--green); }
 .stat:nth-child(3)::before { background: var(--amber); }
 .stat:nth-child(4)::before { background: var(--red); }
+.stat:nth-child(5)::before { background: #7c3aed; }
+.stat:nth-child(6)::before { background: #0891b2; }
+.stat:nth-child(7)::before { background: #db2777; }
+.stat:nth-child(8)::before { background: #65a30d; }
 .stat b {
-  font-size: 26px;
+  font-size: 22px;
   display: block;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--ink);
+  order: 1;
 }
 .stat span {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 500;
+  order: 2;
+  line-height: 1.4;
 }
 
 /* Messages / alerts */
@@ -797,8 +820,8 @@ html[data-theme="dark"] {
   --green-soft: #1a3228;
   --amber: #e6b35a;
   --amber-soft: #3a2e1a;
-  --shadow: 0 1px 3px rgba(0,0,0,.35);
-  --shadow-md: 0 4px 16px rgba(0,0,0,.4);
+  --shadow: none;
+  --shadow-md: none;
 }
 html[data-theme="dark"] body {
   background: var(--bg);
@@ -888,4 +911,15 @@ html[data-theme="dark"] table.audit th {
 }
 @media (prefers-reduced-motion: reduce) {
   .anim-stats .stat, .anim-in { animation: none; }
+}
+
+html[data-theme="dark"] .side-nav button[aria-selected="true"] {
+  background: rgba(59, 130, 246, 0.22) !important;
+  color: #fff !important;
+  box-shadow: inset 3px 0 0 0 #3b82f6;
+}
+html[data-theme="dark"] .side-nav button[aria-selected="true"] span,
+html[data-theme="dark"] .side-nav button[aria-selected="true"] .nav-ic {
+  color: #fff !important;
+  stroke: #fff !important;
 }

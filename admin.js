@@ -147,14 +147,14 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
     const catStats = Object.entries(topCats).map(([s, n]) => ({ name: catName(s) || s, n })).sort((a, b) => b.n - a.n).slice(0, 5);
     main().innerHTML = `<h2>داشبورد</h2>
 <div class="stats anim-stats">
-  <div class="stat"><b>${fa(D.products.length)}</b><span>محصول</span></div>
-  <div class="stat"><b>${fa(D.orders.length)}</b><span>کل سفارش‌ها</span></div>
-  <div class="stat"><b>${fa(paid)}</b><span>فروش پرداخت‌شده (تومان)</span></div>
-  <div class="stat"><b>${fa(D.messages.filter(m => !m.read).length)}</b><span>پیام خوانده‌نشده</span></div>
+  <div class="stat"><b>${fa(D.products.length)}</b><span>محصولات</span></div>
+  <div class="stat"><b>${fa(D.orders.length)}</b><span>سفارش‌ها</span></div>
+  <div class="stat"><b>${fa(paid)}</b><span>فروش پرداخت‌شده</span></div>
+  <div class="stat"><b>${fa(D.messages.filter(m => !m.read).length)}</b><span>پیام جدید</span></div>
   <div class="stat"><b>${fa(draft)}</b><span>پیش‌نویس</span></div>
   <div class="stat"><b>${fa(out)}</b><span>ناموجود</span></div>
   <div class="stat"><b>${fa(noImg)}</b><span>بدون تصویر</span></div>
-  <div class="stat"><b>${D.settings.shop.sandbox ? 'آزمایشی' : 'واقعی'}</b><span>حالت درگاه</span></div>
+  <div class="stat"><b>${D.settings.shop.sandbox ? 'آزمایشی' : 'واقعی'}</b><span>درگاه پرداخت</span></div>
 </div>
 <div class="grid g2 anim-panels">
   <div class="panel anim-in"><h3>آخرین سفارش‌ها</h3>
@@ -566,7 +566,13 @@ ${(o.items || []).map(i => `<div class="row sp"><span>${esc(i.name)} × ${fa(i.q
         body: JSON.stringify(body)
       });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || j.message || ('HTTP ' + r.status));
+      if (!r.ok) {
+        const errMsg = (j.error && (j.error.message || j.error)) || j.message || ('HTTP ' + r.status);
+        if (/incorrect api key|invalid.*key|unauthorized|401/i.test(String(errMsg))) {
+          throw new Error('کلید API نامعتبر است. از console.x.ai یک API Key بسازید (معمولاً با xai- شروع می‌شود) و دوباره ذخیره کنید.');
+        }
+        throw new Error(errMsg);
+      }
       const text = extractAiText(j);
       if (!text) throw new Error('پاسخ خالی از API');
       return String(text).trim();

@@ -106,7 +106,7 @@ a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 .brand-strip.native{overflow-x:auto;scrollbar-width:none}
 .mq-track{display:flex;gap:10px;width:max-content;will-change:transform;padding:2px 0}
 .mq-track li{flex:0 0 auto}
-.mq-track a{display:flex;flex-direction:column;align-items:center;justify-content:center;width:88px;height:88px;background:#fff;border:1px solid var(--line);border-radius:50%;padding:8px;user-select:none;-webkit-user-drag:none}
+.mq-track a{display:flex;flex-direction:column;align-items:center;justify-content:center;width:112px;height:84px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 4px;user-select:none;-webkit-user-drag:none}
 .mq-track a:hover{border-color:var(--blue)}
 .mq-track small{font-size:11px;color:var(--muted);line-height:1.5}
 .wm{font-weight:800;font-size:16px;letter-spacing:.03em;font-family:"Helvetica Neue",Arial,sans-serif;line-height:1.4}

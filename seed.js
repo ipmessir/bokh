@@ -103,7 +103,7 @@ window.BKH_SEED = {
   },
   {
    "slug": "emersun",
-   "name": "ایمرسان",
+   "name": "امرسان",
    "name_en": "EMERSUN",
    "color": "#d4561c",
    "sort": 7
