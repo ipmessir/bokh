@@ -97,7 +97,7 @@
         rest('products?select=*&published=eq.true&order=created_at.desc'), rest('settings?select=*')]);
       const st = {}; rows.forEach(r => st[r.key] = r.value);
       const S = SEED.settings;
-      return { categories, brands, products, settings: { site: { ...S.site, ...(st.site || {}) }, promo: { ...S.promo, ...(st.promo || {}) }, shop: { ...S.shop, ...(st.shop || {}), methods: { ...S.shop.methods, ...((st.shop || {}).methods || {}) } } } };
+      return { categories, brands, products, settings: { site: { ...S.site, ...(st.site || {}) }, promo: { ...S.promo, ...(st.promo || {}) }, shop: { ...S.shop, ...(st.shop || {}), methods: { ...S.shop.methods, ...((st.shop || {}).methods || {}) } }, agents: { customerChat: true, welcome: 'سلام! چطور می‌تونم کمکتون کنم؟', ...(st.agents || {}) } } };
     })().catch(e => { dataP = null; throw e; }));
   }
 

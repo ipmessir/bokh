@@ -188,7 +188,7 @@
   async function home() {
     initHero();
     let D; try { D = await B.loadData(); } catch { errBox($('#featured')); return; }
-    footer(D); poster(D); heroLinks(D);
+    footer(D); poster(D); heroLinks(D); initAgentWidget(D);
     $('#cats').innerHTML = D.categories.map(c => `<li><a href="${B.catUrl(c.slug)}"><span class="cat-circle"><svg aria-hidden="true"><use href="clay-icons.svg#clay-${esc(c.icon)}"/></svg></span>${esc(c.name)}</a></li>`).join('');
     $('#brands').innerHTML = D.brands.map(b => `<li><a href="${B.brandUrl(b.slug)}"><span class="wm" data-color="${/^#[0-9a-f]{3,8}$/i.test(b.color) ? b.color : '#173ea2'}" dir="ltr">${esc(b.name_en || b.name)}</span><small>${esc(b.name)}</small></a></li>`).join('');
     $$('#brands .wm').forEach(w => { w.style.color = w.dataset.color; });
@@ -289,8 +289,47 @@ ${p.specs.length ? `<section class="pd-sec"><h2>مشخصات</h2><dl class="spec
       jsonld: [B.seo.product(p, D.settings, br && br.name, cat && cat.name), B.seo.breadcrumb([['خانه', ''], ['محصولات', 'products'], ...(cat ? [[cat.name, B.catUrl(cat.slug)]] : []), [p.name, B.productUrl(p)]])] }, D.settings);
   }
 
+
+  /* ---------- customer agent widget ---------- */
+  function initAgentWidget(D) {
+    if (document.getElementById('bkhAgentBtn')) return;
+    const ag = (D && D.settings && D.settings.agents) || {};
+    if (ag.customerChat === false) return;
+    const welcome = ag.welcome || 'سلام! چطور می‌تونم کمکتون کنم؟ درباره محصولات، ارسال و پرداخت بپرسید.';
+    const btn = document.createElement('button');
+    btn.id = 'bkhAgentBtn'; btn.className = 'bkh-agent-btn'; btn.type = 'button'; btn.setAttribute('aria-label', 'پشتیبانی');
+    btn.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>';
+    const panel = document.createElement('div');
+    panel.id = 'bkhAgentPanel'; panel.className = 'bkh-agent-panel'; panel.hidden = true;
+    panel.innerHTML = `<div class="bkh-agent-head"><span>پشتیبانی بخارچی</span><button type="button" id="bkhAgentClose" aria-label="بستن">×</button></div>
+      <div class="bkh-agent-body" id="bkhAgentBody"><div class="bkh-agent-msg">${welcome.replace(/</g,'&lt;')}</div></div>
+      <div class="bkh-agent-foot"><input id="bkhAgentIn" maxlength="400" placeholder="پیام شما…"><button type="button" id="bkhAgentSend">ارسال</button></div>`;
+    document.body.appendChild(btn); document.body.appendChild(panel);
+    const body = () => document.getElementById('bkhAgentBody');
+    const reply = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg'; d.textContent = text; body().appendChild(d); body().scrollTop = body().scrollHeight; };
+    const ask = (text) => { const d = document.createElement('div'); d.className = 'bkh-agent-msg me'; d.textContent = text; body().appendChild(d); };
+    btn.onclick = () => { panel.hidden = !panel.hidden; };
+    document.getElementById('bkhAgentClose').onclick = () => { panel.hidden = true; };
+    const send = () => {
+      const inp = document.getElementById('bkhAgentIn'); const q = (inp.value || '').trim(); if (!q) return;
+      ask(q); inp.value = '';
+      let a = 'برای راهنمایی دقیق‌تر با پشتیبانی تماس بگیرید یا از صفحه تماس استفاده کنید.';
+      if (/ارسال|پیک|تحویل/.test(q)) a = 'ارسال به سراسر کشور انجام می‌شود. هزینه ارسال در مرحله ثبت سفارش مشخص می‌شود.';
+      else if (/پرداخت|اقساط|اسنپ|دیجی|ترب/.test(q)) a = 'پرداخت آنلاین و روش‌های اعتباری (در صورت فعال بودن) در صفحه پرداخت در دسترس است.';
+      else if (/گارانتی|ضمانت/.test(q)) a = 'کالاها با گارانتی معتبر و تضمین اصالت عرضه می‌شوند.';
+      else if (/تخفیف|کد/.test(q)) a = 'اگر کد تخفیف فعال باشد در بنر صفحه اصلی نمایش داده می‌شود و می‌توانید کپی کنید.';
+      else if (/سلام|درود|hi|hello/.test(q.toLowerCase())) a = welcome;
+      setTimeout(() => reply(a), 350);
+    };
+    document.getElementById('bkhAgentSend').onclick = send;
+    document.getElementById('bkhAgentIn').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+  }
+
   const pages = { home, products, product };
   if (pages[page]) pages[page]();
-  else if (page === 'static') B.loadData().then(footer).catch(() => { });
+  else if (page === 'static') B.loadData().then(D => { footer(D); initAgentWidget(D); }).catch(() => { });
+  else B.loadData().then(initAgentWidget).catch(() => {});
+  // widget on main pages after data loads inside page fns too
+  B.loadData().then(initAgentWidget).catch(() => {});
   window.BKH.__core = true;
 })();
