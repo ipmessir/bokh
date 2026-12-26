@@ -98,7 +98,7 @@ ${!B.configured ? '<div class="msg err">اتصال دیتابیس تنظیم ن�
 <div class="sidebar-overlay" id="overlay"></div>
 <div class="main-area">
   <header class="topbar">
-    <button class="menu-btn" id="menuBtn" aria-label="منو">☰</button>
+    <button class="menu-btn" id="menuBtn" aria-label="منو"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
     <span class="sp"></span>
     <label class="chk"><input type="checkbox" id="an" ${autoNotify ? 'checked' : ''}> اعلان خودکار</label>
     <span class="who" dir="ltr">${esc((auth.get() || {}).email || '')}</span>
