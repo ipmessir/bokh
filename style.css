@@ -142,9 +142,9 @@ a,button,input,select,textarea,summary{-webkit-tap-highlight-color:transparent}
 .poster{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:8/3;background:var(--bg)}
 .poster img{width:100%;height:100%;object-fit:cover}
 .poster{container-type:inline-size}
-.code-hit{position:absolute;left:36%;top:68.5%;width:40%;height:14.5%;border:2px solid transparent;border-radius:999px;background:transparent;display:grid;place-items:center;transition:border-color .15s,background .15s,box-shadow .15s;padding:0;cursor:pointer}
-.code-hit span{font-family:"Vazirmatn","Helvetica Neue",Arial,sans-serif;font-weight:800;color:#0b3a8c;letter-spacing:.04em;line-height:1;white-space:nowrap;font-size:clamp(12px,3.2cqw,22px)}
-.code-hit:hover,.code-hit:focus-visible{border-color:rgba(11,58,140,.45);background:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(11,58,140,.12)}
+.code-hit{position:absolute;left:50.9%;top:73.3%;width:24.6%;height:17%;border:2px solid transparent;border-radius:999px;background:transparent;display:grid;place-items:center;transition:border-color .15s,background .15s,box-shadow .15s;padding:0;cursor:pointer}
+.code-hit span{font-family:"Vazirmatn","Helvetica Neue",Arial,sans-serif;font-weight:800;color:#0b3a8c;letter-spacing:.05em;line-height:1;white-space:nowrap;font-size:clamp(11px,2.8cqw,20px)}
+.code-hit:hover,.code-hit:focus-visible{border-color:rgba(11,58,140,.4);background:rgba(255,255,255,.4);box-shadow:0 0 0 3px rgba(11,58,140,.12)}
 .code-hit:active{transform:scale(.98)}
 
 /* perks */
@@ -545,4 +545,130 @@ body {
 @media (min-width: 700px) {
   .products { gap: 16px; }
   .pd-info h1 { font-size: 25px; }
+}
+
+
+/* ─── Formal / organizational tone ─── */
+:root {
+  --blue: #1a365d;
+  --blue-deep: #0f2744;
+  --blue-soft: #edf2f7;
+  --ink: #1a202c;
+  --muted: #4a5568;
+  --line: #e2e8f0;
+  --bg: #f7fafc;
+  --red: #c53030;
+  --green: #276749;
+  --shadow: 0 1px 2px rgba(26,32,44,.05);
+  --shadow-lg: 0 4px 16px rgba(26,32,44,.08);
+  --radius-card: 10px;
+  --radius-btn: 8px;
+}
+
+body {
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--ink);
+  background: #fff;
+}
+
+.site-header {
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+.header-row { height: 62px; }
+.brand img { height: 30px; }
+.search {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  height: 40px;
+}
+.search:focus-within {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 2px rgba(26,54,93,.12);
+  background: #fff;
+}
+.nav a {
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 12px;
+}
+.nav a:hover {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+/* Cards – calmer, more formal */
+.card {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  box-shadow: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.card:hover {
+  transform: none;
+  border-color: #cbd5e0;
+  box-shadow: var(--shadow-lg);
+}
+.card h3 { font-size: 13.5px; font-weight: 600; }
+.price { font-size: 14.5px; font-weight: 700; }
+
+/* Buttons – formal */
+.btn {
+  border-radius: 8px !important;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 9px 18px;
+  box-shadow: none !important;
+}
+.btn:hover { box-shadow: none !important; }
+.btn:active { transform: none; }
+
+/* Hero – cleaner */
+.slide {
+  border-radius: 12px !important;
+  box-shadow: none;
+}
+.poster {
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+
+/* Section titles */
+.head h2, .head h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+/* Product detail */
+.pd-info h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.pd-price b { font-size: 22px; }
+.pd-sec h2 {
+  font-size: 15px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+
+/* Footer stays dark formal */
+.site-footer {
+  background: #1a202c;
+  color: #a0aec0;
+}
+.site-footer h3 { color: #fff; font-weight: 600; }
+
+/* Perks more restrained */
+.perks {
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
